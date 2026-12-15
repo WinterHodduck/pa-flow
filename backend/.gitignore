@@ -38,3 +38,4 @@ out/
 
 ### 비밀번호가 들어 있는 로컬 설정 ###
 application-local.properties
+.env
