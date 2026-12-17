@@ -1,0 +1,2 @@
+### 직원 목록 (로그인 전)
+GET http://localhost:8080/api/employees

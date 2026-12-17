@@ -1,6 +1,19 @@
 package com.paflow.employee.entity;
 
-import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "employee")
@@ -77,4 +90,18 @@ public class Employee {
     public int getFailedLoginCount() {
         return failedLoginCount;
     }
+
+    // 다대다(N:M): 직원 한 명이 여러 역할, 역할 하나도 여러 직원
+    // @JoinTable: 중간 연결 테이블(employee_role)을 거쳐서 연결한다고 알려 줌
+    // joinColumns → 연결 테이블에서 "나(Employee)"를 가리키는 컬럼
+    // inverseJoinColumns → 연결 테이블에서 "상대(Role)"를 가리키는 컬럼
+    // 연결 테이블은 컬럼이 두 개뿐이라 따로 Entity를 만들지 않아도 JPA가 알아서 다룸
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "employee_role", joinColumns = @JoinColumn(name = "emp_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
+    private Set<Role> roles = new HashSet<>();
+
+    public Set<Role> getRoles() {
+        return roles;
+    }
+
 }

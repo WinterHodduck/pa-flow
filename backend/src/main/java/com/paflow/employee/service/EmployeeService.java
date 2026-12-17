@@ -1,10 +1,11 @@
 package com.paflow.employee.service;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.paflow.common.dto.PageResponse;
 import com.paflow.common.exception.ResourceNotFoundException;
 import com.paflow.employee.dto.EmployeeResponse;
 import com.paflow.employee.entity.Employee;
@@ -20,11 +21,17 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmployeeResponse> findAll() {
-        return employeeRepository.findAllWithDepartment() // DB에서 List<Employee>를 가져옴
-                .stream() // 리스트를 하나씩 흘려보냄. 마치 컨베이너 벨트에 올려 놓는 것과 같음
-                .map(EmployeeResponse::from) // 각 Employee를 EmployResponse로 변환
-                .toList(); // 다시 List로 모음
+    public PageResponse<EmployeeResponse> findAll(Pageable pageable) {
+        // ① Repository에게 "이 요청서(pageable)대로 한 페이지만 가져와 줘"
+        // 결과: 직원 Entity가 담긴 Page (내용 + 전체 개수 등 페이지 정보)
+        Page<Employee> employeePage = employeeRepository.findAllWithDepartment(pageable);
+        // ② 상자 안의 Employee를 하나씩 EmployeeResponse로 바꿈
+        // Page의 map은 내용만 바꾸고 페이지 정보(전체 개수, 페이지 번호...)는 그대로 유지
+        // 결과: Page<Employee> → Page<EmployeeResponse>
+        Page<EmployeeResponse> responsePage = employeePage.map(EmployeeResponse::from);
+
+        // ③ Spring의 Page를 우리가 정한 응답 모양(PageResponse)으로 옮겨 담아 반환
+        return PageResponse.from(responsePage);
     }
 
     @Transactional(readOnly = true)
