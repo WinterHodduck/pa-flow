@@ -1,5 +1,7 @@
 package com.paflow.employee.service;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -7,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.paflow.common.dto.PageResponse;
 import com.paflow.common.exception.ResourceNotFoundException;
+import com.paflow.employee.dto.AdminEmployeeResponse;
 import com.paflow.employee.dto.EmployeeResponse;
 import com.paflow.employee.entity.Employee;
 import com.paflow.employee.repository.EmployeeRepository;
@@ -43,5 +46,13 @@ public class EmployeeService {
                 .orElseThrow(() -> new ResourceNotFoundException("직원을 찾을 수 없습니다. id=" + id));
 
         return EmployeeResponse.from(employee);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminEmployeeResponse> findLocked() {
+        return employeeRepository.findByStatusOrderByIdAsc("LOCKED")
+                .stream()
+                .map(AdminEmployeeResponse::from)
+                .toList();
     }
 }

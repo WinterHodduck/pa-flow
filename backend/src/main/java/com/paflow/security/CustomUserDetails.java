@@ -24,6 +24,7 @@ public class CustomUserDetails implements UserDetails {
     private final String name;
     private final String status; // ACTIVE / LOCKED / RETIRED
     private final List<SimpleGrantedAuthority> authorities; // 권한 목록 (ROLE_EMPLOYEE 등)
+    private final String deptName;
 
     public CustomUserDetails(Employee e) {
         this.employeeId = e.getId();
@@ -36,6 +37,7 @@ public class CustomUserDetails implements UserDetails {
         this.authorities = e.getRoles().stream()
                 .map(role -> new SimpleGrantedAuthority(role.getName()))
                 .toList();
+        this.deptName = e.getDepartment().getName();
     }
 
     // ----- 아래는 UserDetails 인터페이스가 "반드시 만들라"고 정한 메서드들 -----
@@ -86,5 +88,9 @@ public class CustomUserDetails implements UserDetails {
 
     public String getName() {
         return name;
+    }
+
+    public String getDeptName() {
+        return deptName;
     }
 }

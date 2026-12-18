@@ -1,5 +1,6 @@
 package com.paflow.employee.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -34,4 +35,12 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
             where e.email = :email
             """)
     Optional<Employee> findByEmailWithRoles(@Param("email") String email);
+
+    // @Query를 이용하여 직접 쿼리문을 작성하는 위 코드들과는 다르게
+    // 메서드 이름을 규칙대로 지어 Spring Data로 하여금 직접 쿼리를 만들어 주는 방식
+    List<Employee> findByStatusOrderByIdAsc(String status);
+
+    // 이미 findByEmailWithRoles가 있지만 그건 부서 테이블과 fetch join이 되어 있고
+    // 어차피 실패 횟수만 바꿀거라면 그냥 가볍게 쿼리문을 다룰 수 있는 메서드를 하나 만들어 놓자
+    Optional<Employee> findByEmail(String emmail);
 }

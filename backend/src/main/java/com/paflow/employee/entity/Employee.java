@@ -104,4 +104,31 @@ public class Employee {
         return roles;
     }
 
+    // ===== 로그인 잠금 규칙 (4-6) =====
+    // static final: 모든 직원이 공유하는 바뀌지 않는 값 = 상수 (03 문서 25번)
+    // 숫자 5를 코드 곳곳에 직접 쓰지 않고 이름을 붙여 두면, 규칙이 바뀌어도 이 한 줄만 고치면 됨
+    private static final int MAX_FAILED_LOGIN = 5;
+
+    // 로그인 실패 1회 기록. 5회가 되면 계정을 잠금
+    // setter(setFailedLoginCount) 대신 "무슨 일이 일어났는지"를 이름으로 드러내는 메서드
+    // → 아무 데서나 count를 마음대로 바꾸지 못하고, 반드시 이 규칙을 거쳐야 함
+    public void recordLoginFailure() {
+        this.failedLoginCount++;
+        if (this.failedLoginCount >= MAX_FAILED_LOGIN) {
+            this.status = "LOCKED";
+        }
+    }
+
+    // 로그인 성공: 실패 횟수 초기화
+    // 이미 0이면 값이 바뀌지 않으므로 변경 감지가 UPDATE를 실행하지 않음
+    public void resetLoginFailures() {
+        this.failedLoginCount = 0;
+    }
+
+    // 관리자의 잠금 해제: 상태와 실패 횟수를 함께 되돌림
+    // 둘 중 하나만 되돌리면 "ACTIVE인데 count 5" 같은 어긋난 상태가 생길 수 있어서 한 메서드로 묶음
+    public void unlock() {
+        this.status = "ACTIVE";
+        this.failedLoginCount = 0;
+    }
 }
