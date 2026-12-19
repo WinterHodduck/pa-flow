@@ -7,7 +7,8 @@ import com.paflow.employee.entity.Employee;
 import com.paflow.employee.repository.EmployeeRepository;
 
 // 로그인 시도 결과(성공·실패)를 DB에 기록하는 담당
-// AuthController와 "다른 Bean"이어야 @Transactional이 동작하므로 따로 만듦
+// 트랜잭션은 Spring이 세운 대리인(프록시)이 시작·커밋함. 대리인은 "다른 Bean에서 들어온 호출"만 받음
+// → AuthController 안의 메서드로 만들어 this로 부르면 트랜잭션이 안 걸리므로, 별도 Service로 분리
 @Service
 public class LoginAttemptService {
 

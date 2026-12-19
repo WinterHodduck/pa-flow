@@ -1,27 +1,49 @@
-@csrf = 58dac9b9-33a8-461a-9289-2f723645434b
-@host = http://127.0.0.2:8080
+@csrf = 6D3FCE3A4A6F712A8ACF26D206CA2597
+@host = http://127.0.0.1:8080
 
-### 4-5-1. 로그인 안 하고 내 정보 → 401 UNAUTHORIZED (본문 있음)
 GET {{host}}/api/me
 
-### 4-5-2. 일반 직원 로그인
+### 4-6-1. 비밀번호 틀림 (이 요청을 4번 보내기) → 401 LOGIN_FAILED
 POST {{host}}/api/auth/login
 Content-Type: application/json
 X-XSRF-TOKEN: {{csrf}}
 
 {
-  "email": "web.lead@example.com",
+  "email": "web.staff1@example.com",
+  "password": "wrong"
+}
+
+### 4-6-2. 같은 요청을 한 번 더 (5번째) → 401 LOGIN_FAILED, 이때 잠김
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "email": "web.staff1@example.com",
+  "password": "wrong"
+}
+
+### 4-6-3. 잠긴 계정에 "맞는" 비밀번호 → 401 ACCOUNT_LOCKED
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "email": "web.staff1@example.com",
   "password": "paflow1234!"
 }
 
-### 4-5-3. 일반 직원이 관리자 주소 → 403 FORBIDDEN
-GET {{host}}/api/admin/locked-employees
-
-### 4-5-4. 로그아웃
-POST {{host}}/api/auth/logout
+### 4-6-4. 없는 이메일 → 401 LOGIN_FAILED, UPDATE 없음
+POST {{host}}/api/auth/login
+Content-Type: application/json
 X-XSRF-TOKEN: {{csrf}}
 
-### 4-5-5. 관리자 로그인
+{
+  "email": "nobody@example.com",
+  "password": "wrong"
+}
+
+### 4-6-5. 관리자 로그인 → 200
 POST {{host}}/api/auth/login
 Content-Type: application/json
 X-XSRF-TOKEN: {{csrf}}
@@ -31,18 +53,76 @@ X-XSRF-TOKEN: {{csrf}}
   "password": "paflow1234!"
 }
 
-### 4-5-6. 관리자가 관리자 주소 → 200
+### 4-6-6. 잠긴 직원 목록 → web.staff1이 보여야 함 (id 확인)
 GET {{host}}/api/admin/locked-employees
 
-### 4-5-7. CSRF 토큰 없이 로그아웃 → 403 CSRF_INVALID
-POST {{host}}/api/auth/logout
+### 4-6-7. 잠금 해제 → 200, status ACTIVE / failedLoginCount 0
+### {id}를 4-6-6에서 본 web.staff1의 id로 바꾸기
+POST {{host}}/api/admin/employees/17/unlock
+X-XSRF-TOKEN: {{csrf}}
 
-### 4-5-8. 틀린 비밀번호 → 401 LOGIN_FAILED (4-3과 그대로인지 확인)
+### 4-6-8. 없는 직원 잠금 해제 → 404 NOT_FOUND
+POST {{host}}/api/admin/employees/9999/unlock
+X-XSRF-TOKEN: {{csrf}}
+
+### 4-6-9. 풀린 계정으로 로그인 → 200
 POST {{host}}/api/auth/login
 Content-Type: application/json
 X-XSRF-TOKEN: {{csrf}}
 
 {
-  "email": "web.lead@example.com",
-  "password": "wrong"
+  "email": "web.staff1@example.com",
+  "password": "paflow1234!"
+}
+
+### 5-2-1. 정상 작성 → 201, documentNo "EXP-2026-......", status "DRAFT"
+POST {{host}}/api/documents
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "title": "12월 팀 회식비",
+  "budgetId": 1,
+  "amount": 350000,
+  "purpose": "웹서비스팀 연말 회식",
+  "expenseDate": "2026-12-18"
+}
+
+### 5-2-2. 금액 0 → 400 INVALID_INPUT "금액은 0보다 커야 합니다"
+POST {{host}}/api/documents
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "title": "테스트",
+  "budgetId": 1,
+  "amount": 0,
+  "purpose": "테스트",
+  "expenseDate": "2026-12-18"
+}
+
+### 5-2-3. 제목 공백 → 400 INVALID_INPUT
+POST {{host}}/api/documents
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "title": "   ",
+  "budgetId": 1,
+  "amount": 10000,
+  "purpose": "테스트",
+  "expenseDate": "2026-12-18"
+}
+
+### 5-2-4. 없는 예산 → 404 NOT_FOUND "예산을 찾을 수 없습니다. id=9999"
+POST {{host}}/api/documents
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "title": "테스트",
+  "budgetId": 9999,
+  "amount": 10000,
+  "purpose": "테스트",
+  "expenseDate": "2026-12-18"
 }

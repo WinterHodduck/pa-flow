@@ -40,9 +40,9 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public EmployeeResponse findById(Integer id) {
         Employee employee = employeeRepository.findByIdWithDepartment(id) // employee 변수의 타입이 Optional<Employee>가 아닌 이유를
-                                                                          // 설명할 수 있어야 함
-                                                                          // orElseThrow는 Optional 상자를 열어 Employee를 꺼내
-                                                                          // 주므로
+                // 설명할 수 있어야 함
+                // orElseThrow는 Optional 상자를 열어 Employee를 꺼내
+                // 주므로
                 .orElseThrow(() -> new ResourceNotFoundException("직원을 찾을 수 없습니다. id=" + id));
 
         return EmployeeResponse.from(employee);
@@ -54,5 +54,21 @@ public class EmployeeService {
                 .stream()
                 .map(AdminEmployeeResponse::from)
                 .toList();
+    }
+
+    // 관리자의 잠금 해제 (4-6)
+    // @Transactional (readOnly 없음!): employee.unlock()으로 값을 바꾸니까 변경 감지가 동작해야 함 (03 문서 46번)
+    @Transactional
+    public AdminEmployeeResponse unlock(Integer id) {
+        // ① 직원 조회. 관리자가 "이 직원을 풀어 줘"라고 지목했는데 없으면 오류가 맞으니 orElseThrow → 404
+        //    (로그인 실패 기록은 "없어도 그만"이라 ifPresent였던 것과 비교: 03 문서 49번)
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("직원을 찾을 수 없습니다. id=" + id));
+        // ② 잠금 해제 규칙은 Employee가 갖고 있음 (status = ACTIVE, count = 0을 한 번에)
+        //    save()를 안 부름: 트랜잭션이 끝날 때 JPA가 바뀐 칸을 보고 UPDATE를 실행
+        employee.unlock();
+        // ③ 바뀐 결과를 응답으로 돌려줌
+        //    아직 커밋 전이지만 자바 객체의 값은 이미 바뀌어서, 응답에는 ACTIVE / 0이 담김
+        return AdminEmployeeResponse.from(employee);
     }
 }

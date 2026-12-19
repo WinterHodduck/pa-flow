@@ -42,5 +42,5 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
 
     // 이미 findByEmailWithRoles가 있지만 그건 부서 테이블과 fetch join이 되어 있고
     // 어차피 실패 횟수만 바꿀거라면 그냥 가볍게 쿼리문을 다룰 수 있는 메서드를 하나 만들어 놓자
-    Optional<Employee> findByEmail(String emmail);
+    Optional<Employee> findByEmail(String email);
 }

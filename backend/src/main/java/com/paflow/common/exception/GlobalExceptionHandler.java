@@ -78,7 +78,8 @@ public class GlobalExceptionHandler {
     // AuthenticationException: Spring Security의 "인증 실패" 예외들의 부모
     // BadCredentialsException(비밀번호 틀림·없는 이메일), LockedException(잠긴 계정),
     // DisabledException(퇴사자) 등이 모두 이 자식이라 한 번에 잡힘
-    // AuthController의 authenticationManager.authenticate(...)에서 던져져 Controller 밖으로 나옴
+    // AuthController의 authenticationManager.authenticate(...)에서 던져져 Controller 밖으로
+    // 나옴
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleLoginFailed(AuthenticationException e) {
 
@@ -92,7 +93,8 @@ public class GlobalExceptionHandler {
     }
 
     // ===== 요청 본문(@RequestBody) 검증 실패 (4-3) =====
-    // @RequestBody @Valid로 받은 객체(LoginRequest) 안의 필드 규칙(@NotBlank, @Email)을 어기면 이 예외
+    // @RequestBody @Valid로 받은 객체(LoginRequest) 안의 필드 규칙(@NotBlank, @Email)을 어기면 이
+    // 예외
     // 3-6의 HandlerMethodValidationException은 @RequestParam "매개변수 자체"의 규칙 → 서로 다른 예외
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleBodyValidation(MethodArgumentNotValidException e) {
@@ -141,5 +143,14 @@ public class GlobalExceptionHandler {
                 "ACCOUNT_LOCKED",
                 "로그인 5회 실패로 계정이 잠겼습니다. 관리자에게 문의하세요.");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
+    @ExceptionHandler(InvalidStatusException.class)
+    public ResponseEntity<ErrorResponse> handleStatus(InvalidStatusException e) {
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "INVALID_STATUS",
+                e.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 }
