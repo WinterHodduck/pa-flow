@@ -16,4 +16,7 @@ public interface DepartmentRepository extends JpaRepository<Department, Integer>
 
     @Query("select d from Department d left join fetch d.parent where d.id = :id")
     Optional<Department> findByIdWithParent(@Param("id") Integer id);
+
+    // 부서 이름으로 찾기(재무팀 찾기용). 메서드 이름 쿼리라 @Query, @Param 모두 필요 없음
+    Optional<Department> findByName(String name);
 }

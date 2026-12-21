@@ -31,7 +31,7 @@ public class EmployeeController {
     }
 
     @GetMapping("/{id}")
-    public EmployeeResponse findById(@PathVariable Integer id) {
+    public EmployeeResponse findById(@PathVariable("id") Integer id) {
         return employeeService.findById(id);
     }
 

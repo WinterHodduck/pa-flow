@@ -2,6 +2,7 @@ package com.paflow.approval.entity;
 
 import java.time.LocalDateTime;
 
+import com.paflow.common.exception.InvalidStatusException;
 import com.paflow.employee.entity.Employee;
 
 import jakarta.persistence.*;
@@ -66,6 +67,46 @@ public class ApprovalLine {
 
     public String getOpinion() {
         return opinion;
+    }
+
+    public ApprovalLine(ApprovalDocument document, Employee approver, int stepNo, LineStatus status) {
+        this.document = document;
+        this.approver = approver;
+        this.stepNo = stepNo;
+        this.status = status;
+    }
+
+    // 승인: 지금 내 차례(PENDING)일 때만
+    public void approve(String opinion) {
+        if (this.status != LineStatus.PENDING) {
+            throw new InvalidStatusException("승인할 수 없는 결재선 상태입니다. 현재 상태: " + this.status);
+        }
+        this.status = LineStatus.APPROVED;
+        this.actedAt = LocalDateTime.now();
+        this.opinion = opinion;
+    }
+
+    public void reject(String opinion) {
+        if (this.status != LineStatus.PENDING) {
+            throw new InvalidStatusException("반려할 수 없는 결재선 상태입니다. 현재 상태: " + this.status);
+        }
+        this.status = LineStatus.REJECTED;
+        this.actedAt = LocalDateTime.now();
+        this.opinion = opinion;
+    }
+
+    public void activate() {
+        if (this.status != LineStatus.PENDING) {
+            throw new InvalidStatusException("차례를 넘겨받을 수 없는 결재선 상태입니다. 현재 상태: " + this.status);
+        }
+        this.status = LineStatus.PENDING;
+    }
+
+    public void skip() {
+        if (this.status != LineStatus.PENDING && this.status != LineStatus.WAITING) {
+            throw new InvalidStatusException("건너뛸 수 없는 결재선 상태입니다. 현재 상태: " + this.status);
+        }
+        this.status = LineStatus.SKIPPED;
     }
 
 }

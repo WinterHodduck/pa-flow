@@ -26,7 +26,7 @@ public class DepartmentController {
     }
 
     @GetMapping("/{id}")
-    public DepartmentResponse findById(@PathVariable Integer id) {
+    public DepartmentResponse findById(@PathVariable("id") Integer id) {
         return departmentService.findById(id);
     }
 }

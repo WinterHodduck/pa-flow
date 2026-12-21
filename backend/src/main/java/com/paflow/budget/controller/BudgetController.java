@@ -27,7 +27,7 @@ public class BudgetController {
     }
 
     @GetMapping("/{id}")
-    public BudgetResponse findById(@PathVariable Integer id) {
+    public BudgetResponse findById(@PathVariable("id") Integer id) {
         return budgetService.findById(id);
     }
 

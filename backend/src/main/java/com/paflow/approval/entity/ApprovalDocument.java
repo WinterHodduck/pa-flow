@@ -3,8 +3,7 @@ package com.paflow.approval.entity;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import org.springframework.data.annotation.Version;
-
+import com.paflow.common.exception.InvalidStatusException;
 import com.paflow.employee.entity.Employee;
 
 import jakarta.persistence.*;
@@ -110,5 +109,40 @@ public class ApprovalDocument {
         // %d = 정수 그대로, %06d = 6자리로 맞추고 빈 앞자리는 0으로 채움 (7 → 000007)
         // 결과 예: "EXP-2026-000007" (15자)
         this.documentNo = String.format("EXP-%d-%06d", this.createdAt.getYear(), this.id);
+    }
+
+    // ===== 상태 전이 (5-3~5-4) =====
+
+    // 모든 상태 변경은 반드시 이 메서드를 거침 → canMoveTo 검사를 빼먹을 수 없음
+    // private: 바깥에서 status를 마음대로 못 바꾸게, 이름 있는 업무 메서드(submit 등)만 공개
+    // action: 오류 메시지에 쓸 행동 이름 ("상신", "승인" ...)
+    private void changeStatus(DocumentStatus next, String action) {
+        if (!this.status.canMoveTo(next)) {
+            // 상태표에 없는 전이 → 409 INVALID_STATUS (5-1에서 만든 핸들러가 받음)
+            throw new InvalidStatusException((action + "할 수 없는 상태입니다. 현재 상태: " + this.status));
+        }
+        this.status = next;
+    }
+
+    // 상신: DRAFT → PENDING, 상신 시각 기록
+    // 값만 바꾸면 커밋 때 변경 감지가 UPDATE (save 안 부름)
+    public void submit() {
+        changeStatus(DocumentStatus.PENDING, "상신");
+        this.submittedAt = LocalDateTime.now();
+    }
+
+    public void approve() {
+        changeStatus(DocumentStatus.PENDING, " 최종 승인");
+        this.submittedAt = LocalDateTime.now();
+    }
+
+    public void reject() {
+        changeStatus(DocumentStatus.PENDING, "반려");
+        this.submittedAt = LocalDateTime.now();
+    }
+
+    public void cancel() {
+        changeStatus(DocumentStatus.PENDING, "회수");
+        this.submittedAt = LocalDateTime.now();
     }
 }

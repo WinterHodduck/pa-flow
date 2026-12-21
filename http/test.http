@@ -62,31 +62,7 @@ POST {{host}}/api/admin/employees/17/unlock
 X-XSRF-TOKEN: {{csrf}}
 
 ### 4-6-8. 없는 직원 잠금 해제 → 404 NOT_FOUND
-POST {{host}}/api/admin/employees/9999/unlock
-X-XSRF-TOKEN: {{csrf}}
 
-### 4-6-9. 풀린 계정으로 로그인 → 200
-POST {{host}}/api/auth/login
-Content-Type: application/json
-X-XSRF-TOKEN: {{csrf}}
-
-{
-  "email": "web.staff1@example.com",
-  "password": "paflow1234!"
-}
-
-### 5-2-1. 정상 작성 → 201, documentNo "EXP-2026-......", status "DRAFT"
-POST {{host}}/api/documents
-Content-Type: application/json
-X-XSRF-TOKEN: {{csrf}}
-
-{
-  "title": "12월 팀 회식비",
-  "budgetId": 1,
-  "amount": 350000,
-  "purpose": "웹서비스팀 연말 회식",
-  "expenseDate": "2026-12-18"
-}
 
 ### 5-2-2. 금액 0 → 400 INVALID_INPUT "금액은 0보다 커야 합니다"
 POST {{host}}/api/documents
@@ -124,5 +100,29 @@ X-XSRF-TOKEN: {{csrf}}
   "budgetId": 9999,
   "amount": 10000,
   "purpose": "테스트",
+  "expenseDate": "2026-12-18"
+}POST {{host}}/api/admin/employees/9999/unlock
+X-XSRF-TOKEN: {{csrf}}
+
+### 4-6-9. 풀린 계정으로 로그인 → 200
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "email": "web.staff1@example.com",
+  "password": "paflow1234!"
+}
+
+### 5-2-1. 정상 작성 → 201, documentNo "EXP-2026-......", status "DRAFT"
+POST {{host}}/api/documents
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf}}
+
+{
+  "title": "12월 팀 회식비",
+  "budgetId": 1,
+  "amount": 350000,
+  "purpose": "웹서비스팀 연말 회식",
   "expenseDate": "2026-12-18"
 }

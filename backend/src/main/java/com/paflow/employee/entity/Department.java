@@ -22,7 +22,9 @@ public class Department {
     @JoinColumn(name = "parent_dept_id")
     private Department parent;
 
-    // head_emp_id(부서장)은 잠시 보류
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "head_emp_id")
+    private Employee head;
 
     // JPA는 DB에서 읽은 값으로 객체를 만들 때, "빈 생성자"가 필요합니다
     // protected: JPA는 쓸 수 있지만, 다른 코드에서 아무렇게나 new하지 못하게 막는다
@@ -40,5 +42,9 @@ public class Department {
 
     public Department getParent() {
         return parent;
+    }
+
+    public Employee getHead() {
+        return head;
     }
 }
