@@ -198,8 +198,7 @@ public class ApprovalService {
         }
 
         // "지금 차례인 줄"을 찾고, 그게 로그인한 사람인지 확인
-        private ApprovalLine findMyTurnLine(List<ApprovalLine> lines, Integer loginEmployeeId)
-                        throws AccessDeniedException {
+        private ApprovalLine findMyTurnLine(List<ApprovalLine> lines, Integer loginEmployeeId) {
                 // PENDING 줄이 없다 = 결재가 진행 중인 문서가 아님 (작성 중이거나 이미 끝남) → 409
                 ApprovalLine current = lines.stream().filter(line -> line.getStatus() == LineStatus.PENDING).findFirst()
                                 .orElseThrow(() -> new InvalidStatusException("결재 진행 중인 문서가 아닙니다"));

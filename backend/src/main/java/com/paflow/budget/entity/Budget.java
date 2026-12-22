@@ -3,6 +3,8 @@ package com.paflow.budget.entity;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+import com.paflow.common.exception.InsufficientBudgetException;
+
 import jakarta.persistence.*;
 
 @Entity
@@ -100,4 +102,35 @@ public class Budget {
                 .divide(allocatedAmount, 1, RoundingMode.HALF_UP);
     }
 
+    // ===== 금액 변경 (6단계) =====
+    // setter 대신 이름 있는 메서드만 공개 → 검사를 건너뛰고 금액을 바꿀 수 없음
+
+    // 예약: 상신할 때 돈을 잡아 둠
+    public void reserve(BigDecimal amount) {
+        // compareTo(...) < 0 은 "사용 가능액 < 요청 금액"으로 읽기 (03 문서 68번)
+        if (getAvailableAmount().compareTo(amount) < 0) {
+            throw new InsufficientBudgetException("예산이 부족합니다. 사용 가능액: " + getAvailableAmount());
+        }
+        // BigDecimal은 값이 안 바뀌는 객체 → add 결과를 꼭 다시 담아야 함
+        this.reservedAmount = this.reservedAmount.add(amount);
+    }
+
+    // 집행·해제 전에: 잡아 둔 돈이 그만큼 있는지 확인
+    // 부족하면 사용자 잘못이 아니라 코드나 데이터가 잘못된 것 → 500으로 드러나게 함
+    private void checkReserved(BigDecimal amount) {
+        if (this.reservedAmount.compareTo(amount) < 0) {
+            throw new IllegalStateException("예약액이 부족합니다. budgetId=" + id);
+        }
+    }
+
+    public void spend(BigDecimal amount) {
+        checkReserved(amount); // 근데 이걸 첫번째 줄에 갑자기 왜 쓰는거?
+        this.reservedAmount = this.reservedAmount.subtract(amount);
+        this.usedAmount = this.usedAmount.add(amount);
+    }
+
+    public void release(BigDecimal amount) {
+        checkReserved(amount);
+        this.reservedAmount = this.reservedAmount.subtract(amount);
+    }
 }

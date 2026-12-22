@@ -132,17 +132,17 @@ public class ApprovalDocument {
     }
 
     public void approve() {
-        changeStatus(DocumentStatus.PENDING, " 최종 승인");
-        this.submittedAt = LocalDateTime.now();
+        changeStatus(DocumentStatus.APPROVED, "최종 승인");
+        this.completedAt = LocalDateTime.now();
     }
 
     public void reject() {
-        changeStatus(DocumentStatus.PENDING, "반려");
-        this.submittedAt = LocalDateTime.now();
+        changeStatus(DocumentStatus.REJECTED, "반려");
+        this.completedAt = LocalDateTime.now();
     }
 
     public void cancel() {
-        changeStatus(DocumentStatus.PENDING, "회수");
-        this.submittedAt = LocalDateTime.now();
+        changeStatus(DocumentStatus.CANCELED, "회수");
+        this.completedAt = LocalDateTime.now();
     }
 }

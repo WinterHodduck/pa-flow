@@ -96,7 +96,7 @@ public class ApprovalLine {
     }
 
     public void activate() {
-        if (this.status != LineStatus.PENDING) {
+        if (this.status != LineStatus.WAITING) {
             throw new InvalidStatusException("차례를 넘겨받을 수 없는 결재선 상태입니다. 현재 상태: " + this.status);
         }
         this.status = LineStatus.PENDING;

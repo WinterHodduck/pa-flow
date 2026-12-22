@@ -1,7 +1,9 @@
 package com.paflow.common.exception;
 
+import org.apache.catalina.connector.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.authentication.LockedException;
@@ -150,6 +152,26 @@ public class GlobalExceptionHandler {
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 "INVALID_STATUS",
+                e.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleMessage(HttpMessageNotReadableException e) {
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "INVALID_JSON",
+                "요청 본문(JSON) 형식이 올바르지 않습니다");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    // 잔액 부족 예외
+    // 에러 코드가 409이 이유: 상신으로 들어오는 예약액 자체는 정상이나, 사용 가능액의 상태와 안 맞는 상황의 에러
+    @ExceptionHandler(InsufficientBudgetException.class)
+    public ResponseEntity<ErrorResponse> handleBudget(InsufficientBudgetException e) {
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "INSUFFICIENT_BUDGET",
                 e.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
