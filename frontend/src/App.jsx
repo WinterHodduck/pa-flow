@@ -3,6 +3,9 @@ import { get, post } from "./api/client.js";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import { Route, Routes } from "react-router";
+import Layout from "./components/Layout";
+import PendingPage from "./pages/PendingPage";
+import DocumentListPage from "./pages/DocumentListPage.jsx";
 
 // 가장 바깥 컴포넌트: "로그인했나?"를 기억하고, 어떤 화면을 보여 줄지 고름
 export default function App() {
@@ -16,8 +19,8 @@ export default function App() {
   useEffect(() => {
     get("/api/me")
       .then((me) => setUser(me)) // 성공: 이미 로그인된 상태
-      .catch(() => setUser(null)) // 401: 로그인 전 (정상적인 상황)
-      .finally(() => setLoading(false)); // 성공이든 실패든 확인 끝
+      .catch(() => setUser(null)) // 실패: 로그인 전 (정상적인 상황)
+      .finally(() => setLoading(false)); // 성공이든 실패든 false
     // 로그인 성공을 했거나 실패를 했다면 결과값이 이미 나왔다는 의미
     // 따라서, !user = false 이므로 맨 밑 return 실행
     // 반면, 성공 혹은 실패 어떠한 값도 나오기 전에는 loading값이 아직 true 이므로 첫번째 if문 실행
@@ -43,6 +46,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage user={user} />} />
         <Route path="/approvals" element={<PendingPage />} />
+        <Route path="/documents" element={<DocumentListPage />} />
       </Routes>
     </Layout>
   );
