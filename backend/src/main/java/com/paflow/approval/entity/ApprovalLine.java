@@ -37,10 +37,6 @@ public class ApprovalLine {
     @Column(name = "opinion", nullable = true, length = 200)
     private String opinion;
 
-    protected ApprovalLine() {
-
-    }
-
     public Integer getId() {
         return id;
     }
@@ -67,6 +63,10 @@ public class ApprovalLine {
 
     public String getOpinion() {
         return opinion;
+    }
+
+    protected ApprovalLine() {
+
     }
 
     public ApprovalLine(ApprovalDocument document, Employee approver, int stepNo, LineStatus status) {

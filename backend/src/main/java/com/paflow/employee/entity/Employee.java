@@ -19,6 +19,11 @@ import jakarta.persistence.Table;
 @Table(name = "employee")
 public class Employee {
 
+    // ===== 로그인 잠금 규칙 (4-6) =====
+    // static final: 모든 직원이 공유하는 바뀌지 않는 값 = 상수 (03 문서 25번)
+    // 숫자 5를 코드 곳곳에 직접 쓰지 않고 이름을 붙여 두면, 규칙이 바뀌어도 이 한 줄만 고치면 됨
+    private static final int MAX_FAILED_LOGIN = 5;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "emp_id")
@@ -91,6 +96,10 @@ public class Employee {
         return failedLoginCount;
     }
 
+    public Set<Role> getRoles() {
+        return roles;
+    }
+
     // 다대다(N:M): 직원 한 명이 여러 역할, 역할 하나도 여러 직원
     // @JoinTable: 중간 연결 테이블(employee_role)을 거쳐서 연결한다고 알려 줌
     // joinColumns → 연결 테이블에서 "나(Employee)"를 가리키는 컬럼
@@ -99,15 +108,6 @@ public class Employee {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "employee_role", joinColumns = @JoinColumn(name = "emp_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
-
-    public Set<Role> getRoles() {
-        return roles;
-    }
-
-    // ===== 로그인 잠금 규칙 (4-6) =====
-    // static final: 모든 직원이 공유하는 바뀌지 않는 값 = 상수 (03 문서 25번)
-    // 숫자 5를 코드 곳곳에 직접 쓰지 않고 이름을 붙여 두면, 규칙이 바뀌어도 이 한 줄만 고치면 됨
-    private static final int MAX_FAILED_LOGIN = 5;
 
     // 로그인 실패 1회 기록. 5회가 되면 계정을 잠금
     // setter(setFailedLoginCount) 대신 "무슨 일이 일어났는지"를 이름으로 드러내는 메서드

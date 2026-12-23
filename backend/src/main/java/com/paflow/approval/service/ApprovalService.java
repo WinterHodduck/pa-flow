@@ -19,12 +19,13 @@ import com.paflow.approval.repository.ApprovalLineRepository;
 import com.paflow.approval.repository.ExpenseRequestRepository;
 import com.paflow.budget.entity.Budget;
 import com.paflow.budget.repository.BudgetRepository;
+import com.paflow.budget.service.BudgetLedgerService;
 import com.paflow.common.exception.InvalidStatusException;
 import com.paflow.common.exception.ResourceNotFoundException;
 import com.paflow.employee.entity.Employee;
 import com.paflow.employee.repository.EmployeeRepository;
 
-// 결재 업무 담당 (5-3 상신, 5-4 승인·반려도 여기에 추가)
+// 결재 업무 중 "쓰기" 담당: 작성·상신·승인·반려·회수 (조회는 DocumentQueryService)
 @Service
 public class ApprovalService {
         private final ApprovalDocumentRepository documentRepository;
@@ -33,17 +34,19 @@ public class ApprovalService {
         private final BudgetRepository budgetRepository;
         private final ApprovalLineRepository lineRepository;
         private final ApprovalLineResolver lineResolver;
+        private final BudgetLedgerService budgetLedgerService;
 
         public ApprovalService(ApprovalDocumentRepository documentRepository,
                         ExpenseRequestRepository expenseRequestRepository, EmployeeRepository employeeRepository,
-                        BudgetRepository budgetRepository, ApprovalLineRepository lineRepositroy,
-                        ApprovalLineResolver lineResolver) {
+                        BudgetRepository budgetRepository, ApprovalLineRepository lineRepository,
+                        ApprovalLineResolver lineResolver, BudgetLedgerService budgetLedgerService) {
                 this.documentRepository = documentRepository;
                 this.expenseRequestRepository = expenseRequestRepository;
                 this.employeeRepository = employeeRepository;
                 this.budgetRepository = budgetRepository;
-                this.lineRepository = lineRepositroy;
+                this.lineRepository = lineRepository;
                 this.lineResolver = lineResolver;
+                this.budgetLedgerService = budgetLedgerService;
         }
 
         // 지출결의서 작성 (DRAFT)
@@ -85,8 +88,7 @@ public class ApprovalService {
         // 문서 상태 변경과 결재선 저장은 "둘 다 되거나 둘 다 취소" → 한 트랜잭션
         @Transactional
         public DocumentDetailResponse submit(Integer documentId, Integer loginEmployeeId) {
-                ApprovalDocument document = documentRepository.findById(documentId)
-                                .orElseThrow(() -> new ResourceNotFoundException(("문서를 찾을 수 없습니다. id= " + documentId)));
+                ApprovalDocument document = findDocument(documentId);
                 // ① 권한 먼저 (개념 3): 기안자 본인만 상신 가능. 아니면 403
                 // document.getDrafter().getId(): LAZY여도 id는 이미 알고 있어서 SELECT 없이 꺼내짐
                 if (!document.getDrafter().getId().equals(loginEmployeeId)) {
@@ -96,8 +98,9 @@ public class ApprovalService {
                 document.submit();
 
                 // ③ 금액을 알아야 결재선을 만들 수 있음. 지출 내역의 PK = 문서 id (@MapsId)
-                ExpenseRequest expense = expenseRequestRepository.findById(documentId)
-                                .orElseThrow(() -> new ResourceNotFoundException("지출 내역을 찾을 수 없습니다. id=" + documentId));
+                ExpenseRequest expense = findExpense(documentId);
+                // ③-2 예산 예약. 부족하면 예외 → 위에서 바꾼 PENDING까지 전부 롤백
+                budgetLedgerService.reserve(expense.getBudget(), documentId, expense.getAmount());
 
                 // ④ 결재자 목록 (규칙은 Resolver가 담당)
                 List<Employee> approvers = lineResolver.resolve(document.getDrafter(), expense.getAmount());
@@ -130,8 +133,16 @@ public class ApprovalService {
                 // filter: 조건에 맞는 것만 통과 / findFirst: 첫 번째 것을 Optional로 (03 문서 66번)
                 lines.stream().filter(line -> line.getStepNo() == current.getStepNo() + 1).findFirst()
                                 // ifPresentOrElse(있을 때, 없을 때): Optional 안에 값이 있으면 앞, 없으면 뒤를 실행
-                                .ifPresentOrElse(ApprovalLine::activate, // 다음 사람 있음 → WAITING → PENDING (바통 넘김)
-                                                document::approve); // 다음 사람 없음 → 내가 마지막 → 문서 최종 승인
+                                .ifPresentOrElse(ApprovalLine::activate, // 다음 사람 있음 → 바통만 넘김, 예산 변화 없음
+                                                // 내가 마지막 -> 최종 승인 + 예산 집행
+                                                () -> {
+                                                        document.approve();
+                                                        ExpenseRequest expense = findExpense(documentId);
+                                                        budgetLedgerService.spend(expense.getBudget(), documentId,
+                                                                        expense.getAmount());
+                                                });
+                // document::apporve는 메서드 하나만 가리킬 수 있음. 지금은
+                // 할 일이 두개가 되어버려서 람다식으로 변경
 
                 // save()를 안 부름: 꺼내 온 Entity의 값만 바꾸면 커밋 때 변경 감지가 UPDATE (4-6과 같은 원리)
                 return toDetail(document, lines);
@@ -154,6 +165,8 @@ public class ApprovalService {
                         }
                 }
                 document.reject();
+                ExpenseRequest expense = findExpense(documentId);
+                budgetLedgerService.release(expense.getBudget(), documentId, expense.getAmount());
                 return toDetail(document, lines);
         }
 
@@ -186,6 +199,8 @@ public class ApprovalService {
                                 line.skip();
                         }
                 }
+                ExpenseRequest expense = findExpense(documentId);
+                budgetLedgerService.release(expense.getBudget(), documentId, expense.getAmount());
                 return toDetail(document, lines);
         }
 
@@ -210,12 +225,16 @@ public class ApprovalService {
                 return current;
         }
 
+        // 지출 내역 꺼내기. 없으면 404
+        private ExpenseRequest findExpense(Integer documentId) {
+                return expenseRequestRepository.findById(documentId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "지출 내역을 찾을 수 없습니다. id= " + documentId));
+        }
+
         // 응답 만들기: 지출 내역을 꺼내서 문서 + 결재선과 함께 포장
         private DocumentDetailResponse toDetail(ApprovalDocument document, List<ApprovalLine> lines) {
-                ExpenseRequest expense = expenseRequestRepository.findById(document.getId())
-                                .orElseThrow(() -> new ResourceNotFoundException(
-                                                "지출 내역을 찾을 수 없습니다. id=" + document.getId()));
-                return DocumentDetailResponse.from(document, expense, lines);
+                return DocumentDetailResponse.from(document, findExpense(document.getId()), lines);
         }
 
 }

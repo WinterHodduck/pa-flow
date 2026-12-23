@@ -1,6 +1,6 @@
 package com.paflow.common.exception;
 
-import org.apache.catalina.connector.Response;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -173,6 +173,15 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT.value(),
                 "INSUFFICIENT_BUDGET",
                 e.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ErrorResponse> handleConcurrency(ConcurrencyFailureException e) {
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "CONFLICT",
+                "다른 요청이 먼저 처리되었습니다. 새로고침 후 다시 시도해주세요");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 }
