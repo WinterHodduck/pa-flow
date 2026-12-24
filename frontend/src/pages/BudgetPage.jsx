@@ -33,10 +33,20 @@ export default function BudgetPage() {
 
   // ★ 4: 합계 네 개 구하기 (아래 0 네 개를 바꾸기)
   // reduce: 배열을 돌며 값을 하나로 모음 (여기서는 합계)
-  const totalAllocated = 0; // 배정액 합계
-  const totalReserved = 0; // 예약액 합계
-  const totalUsed = 0; // 집행액 합계
-  const totalAvailable = 0; // 사용 가능액 합계
+  const totalAllocated = budgets.reduce(
+    // reduce 메서드는 기본 제공 메서드. for문을 줄인 버전. budgets 배열에서 요소 하나하나를 꺼내 .allocatedAmount값을 sum에 더한다. 이 때, 시작값은 0.
+    (sum, budget) => sum + budget.allocatedAmount,
+    0,
+  ); // 배정액 합계
+  const totalReserved = budgets.reduce(
+    (sum, budget) => sum + budget.reservedAmount,
+    0,
+  ); // 예약액 합계
+  const totalUsed = budgets.reduce((sum, budget) => sum + budget.usedAmount, 0); // 집행액 합계
+  const totalAvailable = budgets.reduce(
+    (sum, budget) => sum + budget.availableAmount,
+    0,
+  ); // 사용 가능액 합계
 
   // ===== 여기부터는 화면. 고치지 않아도 됩니다 =====
   return (
