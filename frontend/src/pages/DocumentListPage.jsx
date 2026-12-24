@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { get } from "../api/client";
 import { formatDateTime } from "../utils/format";
 import StatusBadge from "../components/StatusBadge";
+import { Link } from "react-router";
 
 export default function DocumentListPage() {
   const [result, setResult] = useState(null);
@@ -11,7 +12,6 @@ export default function DocumentListPage() {
   useEffect(() => {
     get(`/api/documents?page=${page}`)
       .then((data) => {
-        console.log(data);
         setResult(data);
       })
       .catch((error) => setErrorMessage(error.message));
@@ -26,7 +26,13 @@ export default function DocumentListPage() {
   }
   return (
     <>
-      <h1>내 문서</h1>
+      <div className="page-head">
+        <h1>내 문서</h1>
+        {/*Link 누르면 to에 적은 주소로 이동. 이때, 페이지 새로고침은 없다 */}
+        <Link className="button-link" to="/documents/new">
+          새 문서
+        </Link>
+      </div>
       <p className="muted">전체 {result.totalElements}건</p>
       <div className="table-wrap">
         <table>
@@ -42,7 +48,9 @@ export default function DocumentListPage() {
             {result.content.map((document) => (
               <tr key={document.id}>
                 <td>{document.id}</td>
-                <td>{document.title}</td>
+                <td>
+                  <Link to={`/documents/${document.id}`}>{document.title}</Link>
+                </td>
                 <td>
                   <StatusBadge status={document.status} />
                 </td>

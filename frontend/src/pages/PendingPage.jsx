@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { get } from '../api/client.js';
 import { formatDateTime } from '../utils/format.js';
 
@@ -42,7 +43,9 @@ export default function PendingPage() {
               {approvals.map((approval) => (
                 <tr key={approval.documentId}>
                   <td>{approval.documentNo}</td>
-                  <td>{approval.title}</td>
+                  <td>
+                    <Link to={`/documents/${approval.documentId}`}>{approval.title}</Link>
+                  </td>
                   <td>{approval.drafterName}</td>
                   <td>{approval.stepNo}차</td>
                   <td>{formatDateTime(approval.submittedAt)}</td>

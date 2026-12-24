@@ -15,6 +15,7 @@ export default function Layout({ user, onLogout, children }) {
           </NavLink>
           <NavLink to="/documents">내 문서</NavLink>
           <NavLink to="/approvals">결재함</NavLink>
+          <NavLink to="/budgets">예산 현황</NavLink>
         </nav>
         <div className="topbar-user">
           <span>

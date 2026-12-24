@@ -6,6 +6,9 @@ import { Route, Routes } from "react-router";
 import Layout from "./components/Layout";
 import PendingPage from "./pages/PendingPage";
 import DocumentListPage from "./pages/DocumentListPage.jsx";
+import DocumentFormPage from "./pages/DocumentFormPage.jsx";
+import DocumentDetailPage from "./pages/DocumentDetailPage.jsx";
+import BudgetPage from "./pages/BudgetPage.jsx";
 
 // 가장 바깥 컴포넌트: "로그인했나?"를 기억하고, 어떤 화면을 보여 줄지 고름
 export default function App() {
@@ -18,13 +21,9 @@ export default function App() {
   // 새로고침하면 state는 사라지지만 세션 쿠키는 남아 있음 → 서버에 "나 누구야?"를 물어 복구
   useEffect(() => {
     get("/api/me")
-      .then((me) => setUser(me)) // 성공: 이미 로그인된 상태
-      .catch(() => setUser(null)) // 실패: 로그인 전 (정상적인 상황)
+      .then((me) => setUser(me)) // 성공: user 에정보가 있음 -> !user = false -> 맨 밑 return
+      .catch(() => setUser(null)) // 실패: user = null -> !user = true -> LoginPage
       .finally(() => setLoading(false)); // 성공이든 실패든 false
-    // 로그인 성공을 했거나 실패를 했다면 결과값이 이미 나왔다는 의미
-    // 따라서, !user = false 이므로 맨 밑 return 실행
-    // 반면, 성공 혹은 실패 어떠한 값도 나오기 전에는 loading값이 아직 true 이므로 첫번째 if문 실행
-    // 그래서 로그인 중 화면에 "불러오는중..." 문구가 보임
   }, []);
 
   async function handleLogout() {
@@ -33,6 +32,7 @@ export default function App() {
   }
 
   if (loading) {
+    // 답이 오기전 loading은 true, 따라서 아래 return 실행
     return <p className="loading">불러오는 중...</p>;
   }
 
@@ -47,6 +47,14 @@ export default function App() {
         <Route path="/" element={<HomePage user={user} />} />
         <Route path="/approvals" element={<PendingPage />} />
         <Route path="/documents" element={<DocumentListPage />} />
+        <Route path="/documents/new" element={<DocumentFormPage />} />
+        <Route
+          path="/documents/:id"
+          element={<DocumentDetailPage user={user} />}
+        />
+        {/*:id = 여기에는 아무 값이나 올 수 있고, 그 값을 id라 부르겠다 */}
+        {/*Spring의 @GetMapping("/{id}")와 같은 역할 */}
+        <Route path="/budgets" element={<BudgetPage />} />
       </Routes>
     </Layout>
   );
