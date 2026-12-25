@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router';
+import StatusIsland from './StatusIsland';
 
 // 로그인한 뒤 모든 화면이 함께 쓰는 틀: 위쪽 막대 + 메뉴
 // children: <Layout> 와 </Layout> 사이에 넣은 화면. 주소에 따라 이 자리만 바뀜
@@ -17,6 +18,7 @@ export default function Layout({ user, onLogout, children }) {
           <NavLink to="/approvals">결재함</NavLink>
           <NavLink to="/budgets">예산 현황</NavLink>
         </nav>
+        <StatusIsland />
         <div className="topbar-user">
           <span>
             {user.name} · {user.deptName}

@@ -9,12 +9,14 @@ import DocumentListPage from "./pages/DocumentListPage.jsx";
 import DocumentFormPage from "./pages/DocumentFormPage.jsx";
 import DocumentDetailPage from "./pages/DocumentDetailPage.jsx";
 import BudgetPage from "./pages/BudgetPage.jsx";
+import { useSlideLocation } from "./utils/useSlideLocation";
 
 // 가장 바깥 컴포넌트: "로그인했나?"를 기억하고, 어떤 화면을 보여 줄지 고름
 export default function App() {
   // state(상태): 컴포넌트가 기억하는 값. set...으로 바꾸면 React가 화면을 다시 그림
   // [현재 값, 바꾸는 함수] = useState(처음 값)
   const [user, setUser] = useState(null); // 로그인한 사람 정보. null이면 로그인 전
+  const shownLocation = useSlideLocation();
   const [loading, setLoading] = useState(true); // 로그인 여부를 확인하는 중인가?
 
   // useEffect(할 일, []): 화면이 처음 나타날 때 한 번 실행
@@ -43,7 +45,7 @@ export default function App() {
 
   return (
     <Layout user={user} onLogout={handleLogout}>
-      <Routes>
+      <Routes location={shownLocation}>
         <Route path="/" element={<HomePage user={user} />} />
         <Route path="/approvals" element={<PendingPage />} />
         <Route path="/documents" element={<DocumentListPage />} />

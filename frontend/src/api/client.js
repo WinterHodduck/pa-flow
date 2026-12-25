@@ -51,6 +51,11 @@ async function request(method, path, body) {
     error.code = data?.code;
     throw error; // 자바와 같음: 부른 쪽의 catch로 감
   }
+
+  // 작성·상신·승인처럼 무언가 바꾸는 요청이 성공하면 "바뀌었음" 신호를 보냄 → StatusIsland가 듣고 숫자를 새로 가져옴
+  if (method !== 'GET') {
+    window.dispatchEvent(new Event('paflow:changed'));
+  }
   return data;
 }
 
