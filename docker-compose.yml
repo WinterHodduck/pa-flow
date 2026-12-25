@@ -1,0 +1,52 @@
+# docker compose up --build 한 번으로 DB, 백엔드, 화면을 함께 켬
+# 로컬에서 시연하는 용도. 비밀번호는 연습용이라 실제 서비스에 쓰면 안 됨
+services:
+  # ① DB: 처음 켤 때 테이블과 더미 데이터를 자동으로 만듦
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: local_root_only
+      MYSQL_DATABASE: paflow # 이 이름으로 DB를 만들고
+      MYSQL_USER: paflow_app # 이 계정에 paflow DB 권한을 줌
+      MYSQL_PASSWORD: local_app_only
+      LANG: C.UTF-8 # 없으면 SQL 파일의 한글이 깨져서 들어감
+      TZ: Asia/Seoul
+    volumes:
+      # 이 폴더의 .sql은 DB가 비어 있을 때만 이름 순서대로 실행됨
+      - ./db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - db-data:/var/lib/mysql # 컨테이너를 지워도 데이터는 남김
+    healthcheck: # DB가 접속을 받을 준비가 됐는지 확인
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -upaflow_app -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # ② 백엔드: DB가 준비된 뒤에 켜짐
+  backend:
+    build: ./backend
+    environment:
+      # application-local.properties 대신 환경 변수로 접속 정보를 줌
+      # 주소가 127.0.0.1이 아니라 db인 이유: 컨테이너끼리는 서비스 이름으로 찾음
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/paflow?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: paflow_app
+      SPRING_DATASOURCE_PASSWORD: local_app_only
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: warn # 개발용 SQL 로그 끄기
+      LOGGING_LEVEL_ORG_HIBERNATE_ORM_JDBC_BIND: warn
+      TZ: Asia/Seoul
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ③ 화면: http://localhost:3000
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:80" # 내 컴퓨터의 3000번 → 컨테이너의 80번 (내 컴퓨터에서만 접속)
+    depends_on:
+      backend:
+        condition: service_started
+        restart: true # 백엔드를 다시 만들면 화면 서버도 새로 연결하도록 다시 켬
+
+volumes:
+  db-data:
