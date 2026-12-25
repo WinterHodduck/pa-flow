@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { get, post } from "../api/client";
 import { formatMoney } from "../utils/format";
+import { trackEvent } from "../utils/analytics";
 
 // 지출결의서 작성 화면 (주소: /documents/new)
 // ★ 1 ~ ★ 4 자리에 직접 코드를 씁니다. return 안의 화면은 완성되어 있습니다.
@@ -27,6 +28,11 @@ export default function DocumentFormPage() {
       .then((data) => setBudgets(data))
       .catch((error) => setErrorMessage(error.message));
   }, []);
+
+  useEffect(() => {
+    trackEvent("expense_form_open");
+  }, []);
+
   // 입력칸 5개가 함께 쓰는 함수. 글자를 칠 때마다 실행됨
   function handleChange(event) {
     // ★ 3: 바뀐 칸 하나만 새 값으로 바꾸기
@@ -49,8 +55,12 @@ export default function DocumentFormPage() {
       if (shouldSubmit) {
         try {
           await post(`/api/documents/${saved.id}/submit`);
+          trackEvent("expense_submit_success");
         } catch (error) {
           submitError = error.message; // 상신만 실패: 문서는 이미 만들어졌으니 멈추지 않고 메시지만 기억
+          trackEvent("expense_submit_fail", {
+            reason: error.code ?? "NETWORK",
+          });
         }
       }
       // 방금 만든 문서의 상세 화면으로 이동. 두 번째 값(state)은 다음 화면에 건네주는 쪽지
@@ -58,6 +68,9 @@ export default function DocumentFormPage() {
         state: { errorMessage: submitError },
       });
     } catch (error) {
+      if (shouldSubmit) {
+        trackEvent("expense_submit_fail", { reason: error.code ?? "NETWORK" });
+      }
       setErrorMessage(error.message);
       setSaving(false);
     }

@@ -1,2 +1,5 @@
 logs/
 .vscode/
+analysis/.venv/
+__pycache__/
+.DS_Store
