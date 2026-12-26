@@ -1,13 +1,17 @@
 # PA-Flow
 
+**한국어** · [English](README.en.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
 **지출 한 건이 신청 → 결재 → 예산 반영 → 분석까지 가는 흐름을 구현한 사내 지출결재·예산관리 ERP**
+
+▶️ **[시연 영상 보기](https://youtu.be/G_N8IfkGxYw)**
 
 메뉴를 많이 만드는 대신 이 흐름 하나를 깊게 만들었습니다. 금액이 틀리지 않고, 권한이 새지 않고, 누가 언제 처리했는지 남는 것을 목표로 했습니다.
 
 > 펄어비스의 공개 자료를 참고해 만든 **개인 포트폴리오**이며, 회사의 실제 시스템과 무관합니다. 직원·조직·예산·결재 데이터는 모두 가상입니다. `ir_quarterly` 테이블만 공개된 3Q26 Earnings Letter의 수치입니다.
 
-| 문서 상세와 결재 | 예산 현황 |
-|---|---|
+| 문서 상세와 결재                     | 예산 현황                            |
+| ------------------------------------ | ------------------------------------ |
 | ![문서 상세](docs/images/detail.png) | ![예산 현황](docs/images/budget.png) |
 
 ## 핵심 기능
@@ -17,22 +21,22 @@
 - **권한**: 세션 로그인, 역할별 접근 제한, 로그인 5회 실패 시 계정 잠금. 문서는 기안자와 결재선에 있는 사람만 볼 수 있습니다.
 - **분석**: 결재가 늦어지는 단계를 SQL과 Python으로 분석했습니다. → [분석 보고서](analysis/README.md)
 
-| 금액 | 결재선 |
-|---|---|
-| 100만 원 미만 | 팀장 |
-| 100만 원 이상 | 팀장 → 본부장 |
+| 금액            | 결재선                   |
+| --------------- | ------------------------ |
+| 100만 원 미만   | 팀장                     |
+| 100만 원 이상   | 팀장 → 본부장            |
 | 1,000만 원 이상 | 팀장 → 본부장 → 재무팀장 |
 
 ## 기술 스택
 
-| 영역 | 사용 기술 |
-|---|---|
-| 백엔드 | Java 17, Spring Boot 4.2, Spring Security, Spring Data JPA |
-| DB | MySQL 8.4 |
-| 프론트엔드 | React 19, Vite 8, React Router |
-| 분석 | SQL(CTE, 윈도우 함수), pandas, matplotlib, Google Analytics 4 |
-| 테스트 | JUnit, AssertJ |
-| 실행 환경 | Docker Compose, nginx |
+| 영역       | 사용 기술                                                     |
+| ---------- | ------------------------------------------------------------- |
+| 백엔드     | Java 17, Spring Boot 4.2, Spring Security, Spring Data JPA    |
+| DB         | MySQL 8.4                                                     |
+| 프론트엔드 | React 19, Vite 8, React Router                                |
+| 분석       | SQL(CTE, 윈도우 함수), pandas, matplotlib, Google Analytics 4 |
+| 테스트     | JUnit, AssertJ                                                |
+| 실행 환경  | Docker Compose, nginx                                         |
 
 ## 해결한 문제
 
@@ -72,8 +76,8 @@ pa-flow/
 ├─ db/          테이블, 더미 데이터, 점검·분석 SQL
 ├─ analysis/    Python 분석과 보고서
 ├─ docker-compose.yml   DB·백엔드·화면을 한 번에 실행
-├─ 01_ERP_spec.md   업무 규칙과 API 목록
-└─ 02_ERD.md        ERD와 설계 이유
+├─ project-documents/01_ERP_spec.md   업무 규칙과 API 목록
+└─ project-documents/02_ERD.md        ERD와 설계 이유
 ```
 
 ## 실행 방법
@@ -132,11 +136,11 @@ npm run dev
 
 모든 계정의 비밀번호는 `paflow1234!`입니다(로컬 연습 전용).
 
-| 계정 | 역할 | 해 볼 것 |
-|---|---|---|
-| web.staff1@example.com | 웹서비스팀 사원 | 지출결의서 작성, 상신, 회수 |
-| web.lead@example.com | 웹서비스팀장 | 결재함에서 승인, 반려 |
-| finance.lead@example.com | 재무팀장 | 1,000만 원 이상 문서의 마지막 결재 |
+| 계정                     | 역할            | 해 볼 것                           |
+| ------------------------ | --------------- | ---------------------------------- |
+| web.staff1@example.com   | 웹서비스팀 사원 | 지출결의서 작성, 상신, 회수        |
+| web.lead@example.com     | 웹서비스팀장    | 결재함에서 승인, 반려              |
+| finance.lead@example.com | 재무팀장        | 1,000만 원 이상 문서의 마지막 결재 |
 
 ### 테스트
 
