@@ -9,11 +9,12 @@ const QUARTERS = [1, 2, 3, 4];
 
 // 상단 메뉴의 알약 모양 현황판 (다이나믹 아일랜드 스타일)
 // 평소에는 숫자만 보이고, 누르면 아래로 펼쳐져 문서 목록이 나옴
-export default function StatusIsland() {
+// period: 고른 연도와 분기 { year, quarter }. App이 기억하고 있고, 홈의 예산 위젯도 같은 값을 봄
+// onPeriodChange: 연도나 분기를 바꿔 달라고 App에 알리는 함수
+export default function StatusIsland({ period, onPeriodChange }) {
+  const { year, quarter } = period; // 객체에서 두 값을 꺼냄 (구조 분해)
   const [pending, setPending] = useState([]); // 내가 결재할 차례인 문서
   const [inProgress, setInProgress] = useState([]); // 내가 올려서 결재가 진행 중인 문서
-  const [year, setYear] = useState(2026); // 고른 연도
-  const [quarter, setQuarter] = useState(4); // 고른 분기
   const [budgets, setBudgets] = useState([]); // 고른 분기의 예산 전체
   const [open, setOpen] = useState(false); // 펼쳐졌나?
   const { pathname } = useLocation(); // 지금 주소. 화면을 옮기면 값이 바뀜
@@ -161,11 +162,14 @@ export default function StatusIsland() {
               예산 사용률 <b>{usageText}</b>
             </Link>
             <div className="island-period">
-              {/* 고른 값(event.target.value)은 글자라서 Number로 숫자로 바꿔 저장 */}
+              {/* 고른 값(event.target.value)은 글자라서 Number로 숫자로 바꿔 저장
+                  { ...period, year: 새 값 }: period를 복사하고 year만 바꾼 새 객체 */}
               <select
                 aria-label="연도"
                 value={year}
-                onChange={(event) => setYear(Number(event.target.value))}
+                onChange={(event) =>
+                  onPeriodChange({ ...period, year: Number(event.target.value) })
+                }
               >
                 {YEARS.map((y) => (
                   <option key={y} value={y}>
@@ -176,7 +180,9 @@ export default function StatusIsland() {
               <select
                 aria-label="분기"
                 value={quarter}
-                onChange={(event) => setQuarter(Number(event.target.value))}
+                onChange={(event) =>
+                  onPeriodChange({ ...period, quarter: Number(event.target.value) })
+                }
               >
                 {QUARTERS.map((q) => (
                   <option key={q} value={q}>

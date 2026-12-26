@@ -223,6 +223,97 @@ textarea { min-height: 104px; resize: vertical; }
   to { transform: translate(var(--to), var(--old-shift, 0)); }
 }
 
+/* ===== 홈 (배경화면 + 시계 + 위젯 + 독) ===== */
+/* :has(.home): 안에 .home이 있을 때만 적용 → 다른 화면의 모양은 그대로 */
+#root:has(.home) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.content:has(.home) { display: grid; flex: 1; width: 100%; max-width: none; padding: 0; }
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: clamp(28px, 7vh, 76px) 24px 24px;
+  background: #1b6291 url('./assets/wallpaper.svg') center / cover;
+}
+.home .error { margin-top: 24px; }
+
+.clock { color: #fff; text-align: center; text-shadow: 0 1px 18px rgb(6 35 56 / 0.35); }
+.clock-date { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.clock-time { display: block; font-size: clamp(5.5rem, 13vw, 8.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.clock h1 { margin-top: 6px; font-size: 1.125rem; font-weight: 500; letter-spacing: -0.01em; }
+
+.widgets { display: grid; grid-template-columns: 200px 320px 200px; gap: 18px; margin: clamp(28px, 6vh, 60px) 0 40px; }
+.widget {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 200px;
+  padding: 18px 20px;
+  border-radius: 28px;
+  background: rgb(244 250 253 / 0.8);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45), 0 18px 40px -20px rgb(6 35 56 / 0.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+a.widget:hover { transform: scale(1.025); }
+a.widget:active { transform: scale(0.98); }
+.widget h2 { margin: 0; color: #35526a; font-size: 0.9375rem; font-weight: 600; }
+.widget p { margin: auto 0 0; overflow: hidden; font-size: 0.9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.widget small { display: block; overflow: hidden; color: #3f586c; font-size: 0.8125rem; font-weight: 400; text-overflow: ellipsis; }
+.widget-number { font-size: 3.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.04em; }
+.widget-row { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; max-height: 46px; color: inherit; font-weight: 600; text-decoration: none; }
+.widget h2 + .widget-row { margin-top: 8px; }
+.widget-row + .widget-row { border-top: 1px solid rgb(16 39 58 / 0.1); }
+.widget-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget-row:hover > span:first-child { color: var(--accent); }
+.widget-ring {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  margin-top: 10px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--percent) * 1%), rgb(16 39 58 / 0.12) 0);
+}
+/* 가운데를 위젯과 비슷한 색의 원으로 덮어서 테두리(링)만 보이게 함 */
+.widget-ring b { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #e3eff6; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+
+.dock {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding: 14px 16px 10px;
+  border-radius: 30px;
+  background: rgb(9 38 61 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 20px 44px -18px rgb(6 35 56 / 0.7);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+}
+.dock a { display: grid; justify-items: center; gap: 6px; width: 76px; color: #fff; font-size: 0.8125rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.dock-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 17px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 6px 14px -6px rgb(6 35 56 / 0.6);
+  transform-origin: bottom;
+  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.dock a:hover .dock-icon { transform: translateY(-6px) scale(1.14); }
+.dock a:active .dock-icon { transform: scale(0.94); }
+.dock-icon svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dock-ice { background: linear-gradient(180deg, #ffffff, #d3e7f2); color: var(--accent); }
+.dock-sky { background: linear-gradient(180deg, #58b4e6, #1b75ad); }
+.dock-navy { background: linear-gradient(180deg, #2f5677, #0f2a40); }
+.dock-teal { background: linear-gradient(180deg, #3fb5b0, #137078); }
+.dock-badge { position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #e0343c; font-size: 0.8125rem; line-height: 24px; text-align: center; }
+
 /* ===== 카드와 표 ===== */
 .table-wrap, .detail-card, .form-card, .stats {
   border: 1px solid var(--line);
@@ -291,6 +382,7 @@ th.num, td.num { text-align: right; }
 .usage b { min-width: 3.6em; text-align: right; font-weight: 600; }
 
 /* ===== 좁은 화면 ===== */
+@media (max-width: 900px) { .topbar { gap: 14px; } .topbar-user span { display: none; } }
 @media (max-width: 760px) {
   .topbar { flex-wrap: wrap; gap: 10px 8px; padding: 12px 16px 10px; }
   .menu { order: 3; flex-basis: 100%; margin: 0 -6px; overflow-x: auto; }
@@ -315,5 +407,14 @@ th.num, td.num { text-align: right; }
   .stats div:nth-child(odd) { border-left: 0; }
   .stats div:nth-child(n + 3) { border-top: 1px solid var(--line-soft); }
   .stats dd { font-size: 1.05rem; }
+  .home { padding: 28px 16px 16px; }
+  .clock-date { font-size: 1.0625rem; }
+  .clock h1 { font-size: 1rem; }
+  .widgets { grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 420px; margin: 28px 0; }
+  .widget { height: 176px; padding: 16px; border-radius: 24px; }
+  .widget-ring { width: 66px; height: 66px; margin-top: 8px; }
+  .widget-ring b { width: 50px; height: 50px; font-size: 0.9375rem; }
+  section.widget { grid-column: 1 / -1; order: 3; }
+  .dock { justify-content: space-between; gap: 0; width: 100%; max-width: 420px; padding: 14px 10px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

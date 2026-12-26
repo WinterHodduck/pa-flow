@@ -5,23 +5,36 @@ import UsageBar from "../components/UsageBar";
 
 // 예산 현황 화면 (주소: /budgets). 분기를 고르면 그 분기의 예산을 보여 줌
 // ★ 1 ~ ★ 4 자리에 직접 코드를 씁니다. return 안의 화면은 완성되어 있습니다.
-export default function BudgetPage() {
-  // ★ 1: state 세 개 (budgets, quarter, errorMessage)
+// 아래가 별1 자리
+export default function BudgetPage({ period, onPeriodChange }) {
+  const { year, quarter } = period; // 객체에서 두 값을 꺼냄
   const [budgets, setBudgets] = useState(null);
-  const [quarter, setQuarter] = useState(4);
+  // const [quarter, setQuarter] = useState(4);  ← 이 줄은 삭제
   const [errorMessage, setErrorMessage] = useState("");
 
   // ★ 2: 고른 분기의 예산 가져오기 (useEffect)
   useEffect(() => {
-    get(`/api/budgets?year=2026&quarter=${quarter}`)
-      .then((data) => setBudgets(data))
-      .catch((error) => setErrorMessage(error.message));
-  }, [quarter]);
+    let ignore = false; // true가 되면 늦게 도착한 이전 분기의 응답을 버림
+    get(`/api/budgets?year=${year}&quarter=${quarter}`)
+      .then((data) => {
+        if (!ignore) setBudgets(data);
+      })
+      .catch((error) => {
+        if (!ignore) setErrorMessage(error.message);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [year, quarter]); // 연도나 분기가 바뀌면 다시 실행
 
   // 분기를 고르면 실행됨
+  // ★ 3: 고른 분기를 기억하기
   function handleQuarterChange(event) {
-    // ★ 3: 고른 분기를 기억하기
-    setQuarter(event.target.value);
+    onPeriodChange({ ...period, quarter: Number(event.target.value) });
+  }
+
+  function handleYearChange(event) {
+    onPeriodChange({ ...period, year: Number(event.target.value) });
   }
 
   if (errorMessage) {
@@ -53,15 +66,23 @@ export default function BudgetPage() {
     <>
       <div className="page-head">
         <h1>예산 현황</h1>
-        <label className="field-inline">
-          2026년
-          <select value={quarter} onChange={handleQuarterChange}>
+        <div className="field-inline">
+          <select aria-label="연도" value={year} onChange={handleYearChange}>
+            <option value="2025">2025년</option>
+            <option value="2026">2026년</option>
+            <option value="2027">2027년</option>
+          </select>
+          <select
+            aria-label="분기"
+            value={quarter}
+            onChange={handleQuarterChange}
+          >
             <option value="1">1분기</option>
             <option value="2">2분기</option>
             <option value="3">3분기</option>
             <option value="4">4분기</option>
           </select>
-        </label>
+        </div>
       </div>
 
       {budgets.length === 0 ? (

@@ -16,6 +16,7 @@ export default function App() {
   // state(상태): 컴포넌트가 기억하는 값. set...으로 바꾸면 React가 화면을 다시 그림
   // [현재 값, 바꾸는 함수] = useState(처음 값)
   const [user, setUser] = useState(null); // 로그인한 사람 정보. null이면 로그인 전
+  const [period, setPeriod] = useState({ year: 2026, quarter: 4 }); // 알약과 홈 위젯이 함께 쓰는 연도와 분기
   const shownLocation = useSlideLocation();
   const [loading, setLoading] = useState(true); // 로그인 여부를 확인하는 중인가?
 
@@ -44,9 +45,14 @@ export default function App() {
   }
 
   return (
-    <Layout user={user} onLogout={handleLogout}>
+    <Layout
+      user={user}
+      onLogout={handleLogout}
+      period={period}
+      onPeriodChange={setPeriod}
+    >
       <Routes location={shownLocation}>
-        <Route path="/" element={<HomePage user={user} />} />
+        <Route path="/" element={<HomePage user={user} period={period} />} />
         <Route path="/approvals" element={<PendingPage />} />
         <Route path="/documents" element={<DocumentListPage />} />
         <Route path="/documents/new" element={<DocumentFormPage />} />
@@ -56,7 +62,10 @@ export default function App() {
         />
         {/*:id = 여기에는 아무 값이나 올 수 있고, 그 값을 id라 부르겠다 */}
         {/*Spring의 @GetMapping("/{id}")와 같은 역할 */}
-        <Route path="/budgets" element={<BudgetPage />} />
+        <Route
+          path="/budgets"
+          element={<BudgetPage period={period} onPeriodChange={setPeriod} />}
+        />
       </Routes>
     </Layout>
   );
