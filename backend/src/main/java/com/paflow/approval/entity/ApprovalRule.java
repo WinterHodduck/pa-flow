@@ -4,6 +4,10 @@ import java.math.BigDecimal;
 
 import jakarta.persistence.*;
 
+/*
+ * [폴더] approval/entity : 결재 - DB 테이블의 한 줄을 자바 객체로 표현한 것
+ * [역할] 금액별 결재 규칙 한 줄 (예: 100만 원 이상이면 2차는 본부장)
+ */
 @Entity
 @Table(name = "approval_rule")
 public class ApprovalRule {
@@ -23,6 +27,7 @@ public class ApprovalRule {
     @Column(name = "approver_type", nullable = false, length = 20)
     private ApproverType approverType;
 
+    // [역할] 값을 꺼내는 메서드들 (getter). private 필드를 바깥에서 읽을 수 있게 해 줌
     public Integer getId() {
         return id;
     }
@@ -39,6 +44,7 @@ public class ApprovalRule {
         return approverType;
     }
 
+    // [역할] JPA가 DB에서 꺼낸 값을 담을 객체를 만들 때 쓰는 빈 생성자
     protected ApprovalRule() {
 
     }

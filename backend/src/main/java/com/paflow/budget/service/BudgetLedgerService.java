@@ -10,42 +10,43 @@ import com.paflow.budget.entity.BudgetTransaction;
 import com.paflow.budget.entity.TransactionType;
 import com.paflow.budget.repository.BudgetTransactionRepository;
 
-// 예산 금액 변경 + 원장 기록을 항상 한 묶음으로 처리하는 창구
-// @Transactional: 결재 쪽에서 이미 시작한 트랜잭션이 있으면 거기에 합류함
-// → 여기서 예외가 나면 결재 쪽에서 바꾼 것까지 전부 취소
+/*
+ * [폴더] budget/service : 예산 - 업무 규칙을 처리하는 곳. 권한, 상태, 순서를 판단함
+ * [역할] 예산 금액을 바꾸면서 원장에도 꼭 기록을 남김. 둘 중 하나만 바뀌는 일을 막음
+ */
 @Service
 @Transactional
 public class BudgetLedgerService {
 
     private final BudgetTransactionRepository transactionRepository;
 
+    // [역할] 필요한 부품을 스프링이 넣어 주는 생성자 (생성자 주입)
     public BudgetLedgerService(BudgetTransactionRepository transactionRepository) {
         this.transactionRepository = transactionRepository;
     }
 
-    // 상신: 예약
+    // [역할] 예약하고 원장에 기록
     public void reserve(Budget budget, Integer documentId, BigDecimal amount) {
-        budget.reserve(amount); // 잔액이 부족하면 여기서 예외 -> 아래는 실행 안됨
+        budget.reserve(amount);
         record(budget, documentId, TransactionType.RESERVE, amount);
     }
 
-    // 최종 승인: 집행
+    // [역할] 집행하고 원장에 기록
     public void spend(Budget budget, Integer documentId, BigDecimal amount) {
         budget.spend(amount);
         record(budget, documentId, TransactionType.SPEND, amount);
     }
 
-    // 반려 · 회수: 해제
+    // [역할] 예약을 풀고 원장에 기록
     public void release(Budget budget, Integer documentId, BigDecimal amount) {
         budget.release(amount);
         record(budget, documentId, TransactionType.RELEASE, amount);
 
     }
 
-    // 원장은 새로 만든 객체라 save() 필요. Budget은 꺼내온 Entity라 변경 감지로 충분
+    // [역할] 원장에 한 줄을 남김. 그 전에 예산 변경을 DB에 먼저 보냄(flush) → 데드락 방지
     private void record(Budget budget, Integer documentId, TransactionType type, BigDecimal amount) {
-        // 미뤄 둔 예산 UPDATE를 지금 DB로 보냄 (확정은 아님, 예외가 나면 롤백됨)
-        // 이 줄이 없으면 원장 INSERT가 먼저 나가서 동시 요청끼리 데드락이 생김
+
         transactionRepository.flush();
         transactionRepository.save(new BudgetTransaction(budget, documentId, type, amount));
     }

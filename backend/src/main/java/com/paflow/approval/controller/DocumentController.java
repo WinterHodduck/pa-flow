@@ -27,6 +27,10 @@ import com.paflow.common.dto.PageResponse;
 
 import jakarta.validation.Valid;
 
+/*
+ * [폴더] approval/controller : 결재 - 요청을 받는 창구. 주소(URL)와 메서드를 연결하고 실제 일은 Service에 맡김
+ * [역할] 지출결의서 창구: 작성, 상신, 승인, 반려, 회수, 조회
+ */
 @RestController
 @RequestMapping("/api/documents")
 public class DocumentController {
@@ -34,44 +38,38 @@ public class DocumentController {
     private final ApprovalService approvalService;
     private final DocumentQueryService queryService;
 
+    // [역할] 필요한 부품을 스프링이 넣어 주는 생성자 (생성자 주입)
     public DocumentController(ApprovalService approvalService, DocumentQueryService queryService) {
         this.approvalService = approvalService;
         this.queryService = queryService;
     }
 
-    // POST /api/documents : 지출결의서 작성
-    // @AuthenticationPrincipal: 세션의 로그인 정보를 꺼내 줌 (4-3 /api/me와 같음)
-    // → 기안자를 요청 본문에서 받지 않음! 본문으로 받으면 남의 이름으로 문서를 쓸 수 있으니까
-    // @RequestBody @Valid: 본문 JSON → CreateDocumentRequest, 검증 실패면 400
-    // INVALID_INPUT (4-3)
+    // [역할] 문서 작성. 성공하면 201
     @PostMapping
     public ResponseEntity<DocumentResponse> create(@AuthenticationPrincipal CustomUserDetails user,
             @RequestBody @Valid CreateDocumentRequest request) {
         DocumentResponse response = approvalService.create(user.getEmployeeId(), request);
-        // 201 Created: "새로 만들어졌다". 그냥 객체를 반환하면 200이라 ResponseEntity로 직접 지정
+
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // POST /api/documents/{id}/submit : 상신
-    // 본문 없음 (상신에 필요한 정보는 모두 DB와 세션에 있음). 결과는 200 + 문서와 결재선
+    // [역할] 상신: 결재를 올림
     @PostMapping("/{id}/submit")
     public DocumentDetailResponse submit(@PathVariable("id") Integer id,
             @AuthenticationPrincipal CustomUserDetails user) {
         return approvalService.submit(id, user.getEmployeeId());
     }
 
-    // 본문: {"opinion": "확인했습니다"} (의견은 선택). 결과는 200 + 문서와 결재선
-    // 결재자는 본문으로 받지 않음 → 세션의 로그인한 사람(user)이 결재자. 남의 이름으로 승인하는 것을 막음
+    // [역할] 승인
     @PostMapping("/{id}/approve")
     public DocumentDetailResponse approve(@PathVariable("id") Integer id,
             @AuthenticationPrincipal CustomUserDetails user,
             @RequestBody @Valid ApproveRequest request) {
-        // request.opinion() : recored의 geter는 get이 안 붙음
+
         return approvalService.approve(id, user.getEmployeeId(), request.opinion());
     }
 
-    // POST /api/documents/{id}/reject : 반려
-    // 본문: {"opinion": "증빙 부족"} (사유 필수 → 비면 @Valid가 400)
+    // [역할] 반려. 사유가 꼭 필요함
     @PostMapping("/{id}/reject")
     public DocumentDetailResponse reject(@PathVariable("id") Integer id,
             @AuthenticationPrincipal CustomUserDetails user,
@@ -79,20 +77,21 @@ public class DocumentController {
         return approvalService.reject(id, user.getEmployeeId(), request.opinion());
     }
 
-    // POST /api/documents/{id}/cancel : 회수
-    // 본문 없음 (상신과 같은 모양). 기안자 본인만, 아무도 승인 전일 때만
+    // [역할] 회수: 기안자가 올린 문서를 거둠
     @PostMapping("/{id}/cancel")
     public DocumentDetailResponse cancel(@PathVariable("id") Integer id,
             @AuthenticationPrincipal CustomUserDetails user) {
         return approvalService.cancel(id, user.getEmployeeId());
     }
 
+    // [역할] 문서 하나를 결재선과 함께 자세히 봄
     @GetMapping("/{id}")
     public DocumentDetailResponse findById(@PathVariable("id") Integer id,
             @AuthenticationPrincipal CustomUserDetails user) {
         return queryService.findDetail(id, user.getEmployeeId());
     }
 
+    // [역할] 내가 쓴 문서 목록 (최신순, 10건씩)
     @GetMapping
     public PageResponse<DocumentSummaryResponse> findMine(
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,

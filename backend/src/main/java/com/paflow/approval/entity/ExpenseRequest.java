@@ -7,30 +7,26 @@ import com.paflow.budget.entity.Budget;
 
 import jakarta.persistence.*;
 
-// 지출결의서 고유 내용: 어느 예산에서, 얼마를 무슨 목적으로
+/*
+ * [폴더] approval/entity : 결재 - DB 테이블의 한 줄을 자바 객체로 표현한 것
+ * [역할] 지출 내역: 어느 예산에서, 얼마를, 왜, 언제 쓰는지. 결재 문서와 1:1로 짝을 이룸
+ */
 @Entity
 @Table(name = "expense_request")
 public class ExpenseRequest {
 
-    // PK. @GeneratedValue 없음: 새 번호를 만들지 않고 문서 번호를 빌려 옴
-    // @Column 없음: 아래 @JoinColumn(document_id)과 같은 칸을 함께 씀
     @Id
     private Integer id;
 
-    // @MapsId: "내 PK 값 = document의 PK 값"
-    // @OneToOne: 문서 하나에 지출 내역 하나
     @MapsId
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "document_id")
     private ApprovalDocument document;
 
-    // 어느 예산에서 쓸지
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "budget_id")
     private Budget budget;
 
-    // 돈은 BigDecimal. precision 15 = 전체 자릿수, scale 0 = 소수점 아래 없음 → DECIMAL(15,0)
-    // DB에 CHECK (amount > 0) 있음 → 5-2에서 입력 검증으로 먼저 막음
     @Column(name = "amount", nullable = false, precision = 15, scale = 0)
     private BigDecimal amount;
 
@@ -40,10 +36,12 @@ public class ExpenseRequest {
     @Column(name = "expense_date", nullable = false)
     private LocalDate expenseDate;
 
+    // [역할] JPA가 DB에서 꺼낸 값을 담을 객체를 만들 때 쓰는 빈 생성자
     protected ExpenseRequest() {
 
     }
 
+    // [역할] 값을 꺼내는 메서드들 (getter). private 필드를 바깥에서 읽을 수 있게 해 줌
     public Integer getId() {
         return id;
     }
@@ -68,8 +66,7 @@ public class ExpenseRequest {
         return expenseDate;
     }
 
-    // 이번엔 static 팩토리가 아니라 그냥 생성자: 상태 같은 "정해진 규칙"이 없고 값만 받으면 되니까
-    // id는 넣지 않음: @MapsId가 저장할 때 document의 id를 복사해 넣음
+    // [역할] 값을 모두 받아서 새로 만드는 생성자
     public ExpenseRequest(ApprovalDocument document, Budget budget, BigDecimal amount, String purpose,
             LocalDate expenseDate) {
         this.document = document;

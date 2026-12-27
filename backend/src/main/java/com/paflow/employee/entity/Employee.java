@@ -15,13 +15,14 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+/*
+ * [폴더] employee/entity : 직원과 부서 - DB 테이블의 한 줄을 자바 객체로 표현한 것
+ * [역할] 직원. 로그인 정보와 소속 부서, 역할을 갖고 있음
+ */
 @Entity
 @Table(name = "employee")
 public class Employee {
 
-    // ===== 로그인 잠금 규칙 (4-6) =====
-    // static final: 모든 직원이 공유하는 바뀌지 않는 값 = 상수 (03 문서 25번)
-    // 숫자 5를 코드 곳곳에 직접 쓰지 않고 이름을 붙여 두면, 규칙이 바뀌어도 이 한 줄만 고치면 됨
     private static final int MAX_FAILED_LOGIN = 5;
 
     @Id
@@ -38,11 +39,9 @@ public class Employee {
     @Column(name = "email", nullable = false, length = 100)
     private String email;
 
-    // 사용자가 설정한 비밀번호는 어디에도 저장되지 않음. 저장되는건 비밀번호의 해시
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
-    // 여러 직원이 한 부서에 속함. 즉, 외래키. 자바측에서는 int dept_id 대신에 department 객체를 들고 있음
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dept_id")
     private Department department;
@@ -54,12 +53,13 @@ public class Employee {
     private String status;
 
     @Column(name = "failed_login_count", nullable = false)
-    private int failedLoginCount; // Null이 허용되지 않는 숫자 컬럼이라 null이 될 수 없는 int를 사용
+    private int failedLoginCount;
 
-    // @Getter를 사용하면 해결될 일이지만 하나하나 눈으로 익히기 위해 직접 수동 입력
+    // [역할] JPA가 DB에서 꺼낸 값을 담을 객체를 만들 때 쓰는 빈 생성자
     protected Employee() {
     }
 
+    // [역할] 값을 꺼내는 메서드들 (getter). private 필드를 바깥에서 읽을 수 있게 해 줌
     public Integer getId() {
         return id;
     }
@@ -100,18 +100,11 @@ public class Employee {
         return roles;
     }
 
-    // 다대다(N:M): 직원 한 명이 여러 역할, 역할 하나도 여러 직원
-    // @JoinTable: 중간 연결 테이블(employee_role)을 거쳐서 연결한다고 알려 줌
-    // joinColumns → 연결 테이블에서 "나(Employee)"를 가리키는 컬럼
-    // inverseJoinColumns → 연결 테이블에서 "상대(Role)"를 가리키는 컬럼
-    // 연결 테이블은 컬럼이 두 개뿐이라 따로 Entity를 만들지 않아도 JPA가 알아서 다룸
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "employee_role", joinColumns = @JoinColumn(name = "emp_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
 
-    // 로그인 실패 1회 기록. 5회가 되면 계정을 잠금
-    // setter(setFailedLoginCount) 대신 "무슨 일이 일어났는지"를 이름으로 드러내는 메서드
-    // → 아무 데서나 count를 마음대로 바꾸지 못하고, 반드시 이 규칙을 거쳐야 함
+    // [역할] 실패 횟수를 1 올리고, 5번이 되면 계정을 잠금
     public void recordLoginFailure() {
         this.failedLoginCount++;
         if (this.failedLoginCount >= MAX_FAILED_LOGIN) {
@@ -119,14 +112,12 @@ public class Employee {
         }
     }
 
-    // 로그인 성공: 실패 횟수 초기화
-    // 이미 0이면 값이 바뀌지 않으므로 변경 감지가 UPDATE를 실행하지 않음
+    // [역할] 실패 횟수를 0으로 되돌림
     public void resetLoginFailures() {
         this.failedLoginCount = 0;
     }
 
-    // 관리자의 잠금 해제: 상태와 실패 횟수를 함께 되돌림
-    // 둘 중 하나만 되돌리면 "ACTIVE인데 count 5" 같은 어긋난 상태가 생길 수 있어서 한 메서드로 묶음
+    // [역할] 잠긴 계정을 다시 쓸 수 있게 함
     public void unlock() {
         this.status = "ACTIVE";
         this.failedLoginCount = 0;

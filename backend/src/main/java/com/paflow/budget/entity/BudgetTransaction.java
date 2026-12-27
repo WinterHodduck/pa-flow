@@ -5,6 +5,10 @@ import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
 
+/*
+ * [폴더] budget/entity : 예산 - DB 테이블의 한 줄을 자바 객체로 표현한 것
+ * [역할] 예산 원장 한 줄: 언제, 어떤 문서 때문에, 얼마가 예약·집행·해제됐는지. 통장의 거래 내역과 같음
+ */
 @Entity
 @Table(name = "budget_transaction")
 public class BudgetTransaction {
@@ -18,9 +22,6 @@ public class BudgetTransaction {
     @JoinColumn(name = "budget_id")
     private Budget budget;
 
-    // @ManyToOne으로 하면 budget이 approval을 알아야 해서 두 폴더가 서로 얽힘 (양방향 import)
-    // 원장（元帐）에는 문서 번호만 있으면 충분하고, 없는 번호는 DB의 외래키가 막아 줌
-    // 위 문장 여러번 반복해서 읽기.
     @Column(name = "document_id", nullable = false)
     private Integer documentId;
 
@@ -34,10 +35,12 @@ public class BudgetTransaction {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    // [역할] JPA가 DB에서 꺼낸 값을 담을 객체를 만들 때 쓰는 빈 생성자
     protected BudgetTransaction() {
 
     }
 
+    // [역할] 값을 모두 받아서 새로 만드는 생성자
     public BudgetTransaction(Budget budget, Integer documentId, TransactionType type,
             BigDecimal amount) {
         this.budget = budget;
@@ -47,6 +50,7 @@ public class BudgetTransaction {
         this.createdAt = LocalDateTime.now();
     }
 
+    // [역할] 값을 꺼내는 메서드들 (getter). private 필드를 바깥에서 읽을 수 있게 해 줌
     public Integer getId() {
         return id;
     }

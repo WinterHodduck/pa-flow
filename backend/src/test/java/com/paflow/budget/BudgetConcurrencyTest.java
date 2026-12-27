@@ -28,6 +28,10 @@ import com.paflow.budget.repository.BudgetTransactionRepository;
 import com.paflow.common.exception.InsufficientBudgetException;
 import com.paflow.employee.repository.EmployeeRepository;
 
+/*
+ * [폴더] test/budget : 예산 코드를 확인하는 테스트
+ * [역할] 두 사람이 동시에 상신해도 예산이 넘치지 않는지 진짜 DB로 확인
+ */
 // 동시에 상신해도 예산이 초과되지 않는지 확인하는 테스트
 // @SpringBootTest: 서버를 켤 때처럼 모든 Bean을 준비하고, 진짜 DB에 연결함
 // @Transactional을 붙이지 않는 이유: 붙이면 테스트가 만든 문서가 커밋되지 않아 다른 스레드에서 안 보임
@@ -52,6 +56,7 @@ class BudgetConcurrencyTest {
     // 상신에 성공한 문서 번호. 테스트가 끝나면 회수해서 예약액을 되돌림
     private final List<Integer> submittedIds = new ArrayList<>();
 
+    // [역할] 테스트 전 준비: 기안자와 지금 예약액을 기억해 둠
     // 각 @Test 직전에 실행
     @BeforeEach
     void setUp() {
@@ -59,6 +64,7 @@ class BudgetConcurrencyTest {
         reservedBefore = findBudget().getReservedAmount();
     }
 
+    // [역할] 테스트 후 정리: 상신한 문서를 회수해서 예약액을 되돌림
     // 각 @Test 직후에 실행 (테스트가 실패해도 실행됨)
     @AfterEach
     void cleanUp() {
@@ -67,6 +73,7 @@ class BudgetConcurrencyTest {
         }
     }
 
+    // [역할] 두 문서를 동시에 상신하면 하나만 성공하는지 확인
     @Test
     @DisplayName("남은 예산의 60%짜리 문서 2개를 동시에 상신하면 하나만 성공한다")
     void onlyOneSucceedsWhenBudgetIsNotEnoughForBoth() throws Exception {
@@ -94,6 +101,7 @@ class BudgetConcurrencyTest {
         assertThat(rows).isEqualTo(1);
     }
 
+    // [역할] 상신 버튼을 동시에 두 번 눌러도 예약은 한 번인지 확인
     @Test
     @DisplayName("같은 문서를 동시에 두 번 상신해도 예약은 한 번만 된다")
     void doubleClickReservesOnlyOnce() throws Exception {
@@ -120,16 +128,19 @@ class BudgetConcurrencyTest {
 
     // ===== 도우미 메서드 =====
 
+    // [역할] 테스트에 쓰는 예산을 DB에서 새로 꺼냄
     private Budget findBudget() {
         return budgetRepository.findById(BUDGET_ID).orElseThrow();
     }
 
+    // [역할] 테스트용 문서를 만들고 번호를 돌려줌
     private Integer createDraft(BigDecimal amount) {
         CreateDocumentRequest request = new CreateDocumentRequest(
                 "동시성 테스트", BUDGET_ID, amount, "6-4 JUnit", LocalDate.now());
         return approvalService.create(drafterId, request).id();
     }
 
+    // [역할] 여러 문서를 동시에 상신하고, 실패한 오류를 모아 돌려줌
     // 문서마다 스레드를 하나씩 만들어 동시에 상신하고, 실패한 예외들을 돌려줌
     private List<Exception> submitTogether(List<Integer> documentIds) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(documentIds.size()); // 일꾼(스레드) 준비

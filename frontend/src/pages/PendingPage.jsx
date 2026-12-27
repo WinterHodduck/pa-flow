@@ -1,15 +1,20 @@
+/*
+ * [폴더] pages : 주소 하나에 보이는 화면 하나
+ * [역할] 결재함 (주소: /approvals). 지금 내가 결재할 차례인 문서 목록
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { get } from '../api/client.js';
 import { formatDateTime } from '../utils/format.js';
 
-// 결재함: 지금 "내 차례"인 문서 목록. DocumentListPage와 같은 모양이고 페이지 나누기만 없음
+// [역할] 결재할 문서 목록을 그림
 export default function PendingPage() {
-  const [approvals, setApprovals] = useState(null); // null = 아직 답이 안 옴, [] = 답이 왔는데 비어 있음
+  const [approvals, setApprovals] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
 
+  // [역할] 처음 나타날 때 한 번: 결재할 문서를 가져옴
   useEffect(() => {
-    get('/api/approvals/pending') // 이 API는 PageResponse가 아니라 배열을 바로 돌려줌
+    get('/api/approvals/pending')
       .then((data) => setApprovals(data))
       .catch((error) => setErrorMessage(error.message));
   }, []);

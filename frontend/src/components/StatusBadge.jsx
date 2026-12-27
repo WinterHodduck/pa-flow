@@ -1,5 +1,8 @@
-// 서버가 보내는 상태 이름(영어) → 화면에 보일 한국어
-// 객체를 사전처럼 사용: LABELS['PENDING'] → '결재 중'
+/*
+ * [폴더] components : 여러 화면이 함께 쓰는 부품
+ * [역할] 문서 상태를 색깔 있는 작은 표시로 보여 줌
+ */
+// [역할] 서버의 영어 상태 → 화면에 보일 한국어
 const LABELS = {
   DRAFT: '작성 중',
   PENDING: '결재 중',
@@ -10,7 +13,7 @@ const LABELS = {
   SKIPPED: '생략',
 };
 
-// 사용법: <StatusBadge status="PENDING" />
+// [역할] 상태에 맞는 글자와 색으로 표시를 그림
 export default function StatusBadge({ status }) {
   return <span className={`badge badge-${status.toLowerCase()}`}>{LABELS[status]}</span>;
 }

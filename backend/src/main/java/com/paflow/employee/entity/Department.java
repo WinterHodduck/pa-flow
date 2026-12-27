@@ -1,23 +1,23 @@
 package com.paflow.employee.entity;
 
-import jakarta.persistence.*; // JPA 어노테이셔들 @Entity, @Id, @Colum 등등
+import jakarta.persistence.*;
 
-@Entity // 이 클래스는 DB 테이블과 연결된다는 의미
-@Table(name = "department") // 연결할 테이블 이름
+/*
+ * [폴더] employee/entity : 직원과 부서 - DB 테이블의 한 줄을 자바 객체로 표현한 것
+ * [역할] 부서. 상위 부서(parent)와 부서장(head)을 알고 있어서 결재자를 찾을 때 쓰임
+ */
+@Entity
+@Table(name = "department")
 public class Department {
 
-    @Id // PK
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // PK는 DB의 auto_increment가 만듦
-    @Column(name = "dept_id") // 연결할 컬럼 이름
-    private Integer id; // MySQL INT = Java Integer
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "dept_id")
+    private Integer id;
 
     @Column(name = "dept_name", nullable = false, length = 50)
     private String name;
 
-    // 자기 참조: 상위 부서도 Department
-    // @ManyToOne:여러 부서가 하나의 상위 부서에 속한다
-    // LAZY: 상위 부서 정보는 실제로 꺼내 쓸 때 DB에서 가져온다(필요없는 조회 방지)
-    // 자식이 호출된다고 항상 딸려나가는게 아니라 getParent().getName()하면 그때 출동
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_dept_id")
     private Department parent;
@@ -26,12 +26,11 @@ public class Department {
     @JoinColumn(name = "head_emp_id")
     private Employee head;
 
-    // JPA는 DB에서 읽은 값으로 객체를 만들 때, "빈 생성자"가 필요합니다
-    // protected: JPA는 쓸 수 있지만, 다른 코드에서 아무렇게나 new하지 못하게 막는다
+    // [역할] JPA가 DB에서 꺼낸 값을 담을 객체를 만들 때 쓰는 빈 생성자
     protected Department() {
     }
 
-    // 아무 데서나 값을 바꾸지 못하도록 getter만 만들고 setter는 만들지 않는다
+    // [역할] 값을 꺼내는 메서드들 (getter). private 필드를 바깥에서 읽을 수 있게 해 줌
     public Integer getId() {
         return id;
     }

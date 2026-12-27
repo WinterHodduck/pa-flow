@@ -9,13 +9,16 @@ import org.springframework.data.repository.query.Param;
 import com.paflow.approval.entity.ApprovalLine;
 import com.paflow.approval.entity.LineStatus;
 
+/*
+ * [폴더] approval/repository : 결재 - DB에서 꺼내고 저장하는 곳. 판단은 하지 않음
+ * [역할] 결재선을 DB에서 꺼내고 저장함
+ */
 public interface ApprovalLineRepository extends JpaRepository<ApprovalLine, Integer> {
 
+    // [역할] 문서 하나의 결재선을 1차부터 순서대로 가져옴
     List<ApprovalLine> findByDocumentIdOrderByStepNoAsc(Integer documentId);
 
-    // 결재자 = 나 AND 줄 상태 = PENDING 인 줄 + 그 줄의 문서 + 문서의 기안자를 SELECT 한 번에
-    // join fetch가 없으면 줄마다 문서 SELECT, 기안자 SELECT가 따로 나감 (N+1)
-    // 오래 기다린 문서(먼저 상신된 것)가 위로: submittedAt 오름차순
+    // [역할] 이 사람이 결재할 차례인 줄을, 먼저 올라온 문서부터 가져옴
     @Query("select l from ApprovalLine l "
             + "join fetch l.document d "
             + "join fetch d.drafter "

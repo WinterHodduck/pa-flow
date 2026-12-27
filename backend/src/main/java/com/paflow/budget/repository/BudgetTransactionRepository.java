@@ -4,9 +4,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.paflow.budget.entity.BudgetTransaction;
 
+/*
+ * [폴더] budget/repository : 예산 - DB에서 꺼내고 저장하는 곳. 판단은 하지 않음
+ * [역할] 원장을 DB에 저장하고 셈
+ */
 public interface BudgetTransactionRepository extends JpaRepository<BudgetTransaction, Integer> {
 
-    // 특정 문서 번호로 생긴 원장 줄 수 (테스트에서 "원장이 몇 줄 쌓였나" 확인용)
-    // 메서드 이름만으로 스프링이 SELECT COUNT(*) ... WHERE document_id = ? 를 만들어 줌
+    // [역할] 한 문서의 원장이 몇 줄인지 셈. 테스트에서 확인할 때 씀
     long countByDocumentId(Integer documentId);
 }

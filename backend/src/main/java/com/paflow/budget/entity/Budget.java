@@ -7,6 +7,11 @@ import com.paflow.common.exception.InsufficientBudgetException;
 
 import jakarta.persistence.*;
 
+/*
+ * [폴더] budget/entity : 예산 - DB 테이블의 한 줄을 자바 객체로 표현한 것
+ * [역할] 예산 한 칸: 어느 분기, 어느 프로젝트, 어느 항목에 얼마를 쓸 수 있는지. 금액 규칙을 스스로 지킴
+ *        배정액 = 예약액 + 집행액 + 사용 가능액
+ */
 @Entity
 @Table(name = "budget")
 public class Budget {
@@ -30,15 +35,12 @@ public class Budget {
     @JoinColumn(name = "category_id")
     private ExpenseCategory category;
 
-    // 배정액
     @Column(name = "allocated_amount", nullable = false)
     private BigDecimal allocatedAmount;
 
-    // 예약액
     @Column(name = "reserved_amount", nullable = false)
     private BigDecimal reservedAmount;
 
-    // 집행액
     @Column(name = "used_amount", nullable = false)
     private BigDecimal usedAmount;
 
@@ -46,10 +48,12 @@ public class Budget {
     @Column(name = "version")
     private Integer version;
 
+    // [역할] JPA가 DB에서 꺼낸 값을 담을 객체를 만들 때 쓰는 빈 생성자
     protected Budget() {
 
     }
 
+    // [역할] 값을 꺼내는 메서드들 (getter). private 필드를 바깥에서 읽을 수 있게 해 줌
     public Integer getId() {
         return id;
     }
@@ -82,18 +86,14 @@ public class Budget {
         return usedAmount;
     }
 
-    // ------ 여기까지 필드들의 Getter 모음 -----
-
-    // 사용 가능액
+    // [역할] 사용 가능액 = 배정 - 예약 - 집행. DB에 저장하지 않고 계산함
     public BigDecimal getAvailableAmount() {
         return allocatedAmount.subtract(reservedAmount).subtract(usedAmount);
     }
 
-    // 소진율(%) = (예약액 + 집행액) / 배정액 x 100, 소수 첫째 자리에서 반올림
-    // 예산은 배정 규칙은 고정. 따라서 서비스 마다 공식을 적용하면 어느 한 곳만 수정했을때 나머지 곳에서도
-    // 전부 수정해주어야 한다. 따라서 처음 객체 생성 시, 계산 과정까지 아예 넣어버린 것
+    // [역할] 소진율(%) = (예약 + 집행) ÷ 배정. 배정이 0이면 나눌 수 없어 null
     public BigDecimal getBurnRate() {
-        // signum(): 0 -> 0 / 양수 -> 1 / 음수 -> -1
+
         if (allocatedAmount.signum() == 0) {
             return null;
         }
@@ -102,33 +102,31 @@ public class Budget {
                 .divide(allocatedAmount, 1, RoundingMode.HALF_UP);
     }
 
-    // ===== 금액 변경 (6단계) =====
-    // setter 대신 이름 있는 메서드만 공개 → 검사를 건너뛰고 금액을 바꿀 수 없음
-
-    // 예약: 상신할 때 돈을 잡아 둠
+    // [역할] 예약: 상신할 때 돈을 잡아 둠. 모자라면 오류(409)
     public void reserve(BigDecimal amount) {
-        // compareTo(...) < 0 은 "사용 가능액 < 요청 금액"으로 읽기 (03 문서 68번)
+
         if (getAvailableAmount().compareTo(amount) < 0) {
             throw new InsufficientBudgetException("예산이 부족합니다. 사용 가능액: " + getAvailableAmount());
         }
-        // BigDecimal은 값이 안 바뀌는 객체 → add 결과를 꼭 다시 담아야 함
+
         this.reservedAmount = this.reservedAmount.add(amount);
     }
 
-    // 집행·해제 전에: 잡아 둔 돈이 그만큼 있는지 확인
-    // 부족하면 사용자 잘못이 아니라 코드나 데이터가 잘못된 것 → 500으로 드러나게 함
+    // [역할] 예약해 둔 금액이 충분한지 확인함. 부족하면 프로그램 잘못이라 500
     private void checkReserved(BigDecimal amount) {
         if (this.reservedAmount.compareTo(amount) < 0) {
             throw new IllegalStateException("예약액이 부족합니다. budgetId=" + id);
         }
     }
 
+    // [역할] 집행: 최종 승인 때 예약액을 집행액으로 옮김
     public void spend(BigDecimal amount) {
-        checkReserved(amount); // 근데 이걸 첫번째 줄에 갑자기 왜 쓰는거?
+        checkReserved(amount);
         this.reservedAmount = this.reservedAmount.subtract(amount);
         this.usedAmount = this.usedAmount.add(amount);
     }
 
+    // [역할] 해제: 반려나 회수 때 예약을 풀어 줌
     public void release(BigDecimal amount) {
         checkReserved(amount);
         this.reservedAmount = this.reservedAmount.subtract(amount);

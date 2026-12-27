@@ -1,15 +1,17 @@
+/*
+ * [폴더] pages : 주소 하나에 보이는 화면 하나
+ * [역할] 지출결의서 작성 화면 (주소: /documents/new)
+ */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { get, post } from "../api/client";
 import { formatMoney } from "../utils/format";
 import { trackEvent } from "../utils/analytics";
 
-// 지출결의서 작성 화면 (주소: /documents/new)
-// ★ 1 ~ ★ 4 자리에 직접 코드를 씁니다. return 안의 화면은 완성되어 있습니다.
+// [역할] 입력한 값을 기억하고 입력 칸을 그림
 export default function DocumentFormPage() {
-  const navigate = useNavigate(); // 다른 주소로 보내는 함수를 받아 둠
+  const navigate = useNavigate();
 
-  // ★ 1: state 네 개 (form, budgets, errorMessage, saving)
   const [form, setForm] = useState({
     title: "",
     budgetId: "",
@@ -22,48 +24,46 @@ export default function DocumentFormPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // ★ 2: 화면이 처음 나타날 때 예산 목록 가져오기 (useEffect)
+  // [역할] 처음 나타날 때 한 번: 고를 수 있는 예산 목록을 가져옴
   useEffect(() => {
     get("/api/budgets?year=2026&quarter=4")
       .then((data) => setBudgets(data))
       .catch((error) => setErrorMessage(error.message));
   }, []);
 
+  // [역할] 처음 나타날 때 한 번: GA4에 "작성 화면을 열었음"을 기록함
   useEffect(() => {
     trackEvent("expense_form_open");
   }, []);
 
-  // 입력칸 5개가 함께 쓰는 함수. 글자를 칠 때마다 실행됨
+  // [역할] 글자를 칠 때마다 그 칸의 값만 바꿈. 입력 칸 5개가 함께 씀
   function handleChange(event) {
-    // ★ 3: 바뀐 칸 하나만 새 값으로 바꾸기
-    const { name, value } = event.target; // event.target은 사용자가 글자를 친 입력창을 의미
-    // const name = event.target.name;     // "title"
-    // const value = event.target.value;   // "회식"
-    // 원래 두줄로 작성할 것을 한줄로 줄인 것
-    // 즉, name과 value를 꺼내 같은 이름의 변수에 담아 줘 라는 의미다. 결국, 변수 두개가 생김
+
+    const { name, value } = event.target;
+
     setForm({ ...form, [name]: value });
   }
 
-  // 버튼을 누르면 실행. shouldSubmit: true면 상신까지, false면 임시 저장만
+  // [역할] 저장하고, 상신 버튼이었다면 상신까지 한 뒤 상세 화면으로 이동. 상신만 실패해도 이미 저장된 문서로 이동해서 문서가 또 만들어지지 않음
   async function save(shouldSubmit) {
-    // ★ 4: 작성 → (필요하면) 상신 → 내 문서로 이동
+
     setErrorMessage("");
     setSaving(true);
     try {
       const saved = await post("/api/documents", form);
-      let submitError = ""; // 상신이 실패하면 메시지를 담을 변수. 값이 바뀌므로 const가 아니라 let
+      let submitError = "";
       if (shouldSubmit) {
         try {
           await post(`/api/documents/${saved.id}/submit`);
           trackEvent("expense_submit_success");
         } catch (error) {
-          submitError = error.message; // 상신만 실패: 문서는 이미 만들어졌으니 멈추지 않고 메시지만 기억
+          submitError = error.message;
           trackEvent("expense_submit_fail", {
             reason: error.code ?? "NETWORK",
           });
         }
       }
-      // 방금 만든 문서의 상세 화면으로 이동. 두 번째 값(state)은 다음 화면에 건네주는 쪽지
+
       navigate(`/documents/${saved.id}`, {
         state: { errorMessage: submitError },
       });
@@ -76,13 +76,10 @@ export default function DocumentFormPage() {
     }
   }
 
-  // 지금 고른 예산. 목록에서 id가 같은 것 하나를 찾음 (아직 안 골랐으면 undefined)
-  // 고른 값(form.budgetId)은 글자라서 Number()로 숫자로 바꿔 비교
   const selectedBudget = budgets.find(
     (budget) => budget.id === Number(form.budgetId),
   );
 
-  // ===== 여기부터는 화면. 고치지 않아도 됩니다 =====
   return (
     <>
       <h1>지출결의서 작성</h1>

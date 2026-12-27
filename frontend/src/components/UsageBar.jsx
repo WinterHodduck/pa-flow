@@ -1,11 +1,14 @@
-// 예산 한 줄의 막대: 진한 색 = 집행, 연한 색 = 예약, 회색 = 남은 금액
-// 사용법: <UsageBar budget={budget} />
+/*
+ * [폴더] components : 여러 화면이 함께 쓰는 부품
+ * [역할] 예산 사용률 막대: 집행과 예약을 다른 색으로 보여 줌
+ */
+// [역할] 집행과 예약의 비율을 구해 막대를 그림. 배정액이 0이면 "-"
 export default function UsageBar({ budget }) {
-  // 배정액이 0이면 나눌 수 없어서 백엔드가 burnRate를 null로 보냄 → 막대 대신 "-"
+
   if (budget.burnRate === null) {
     return "-";
   }
-  // 배정액에서 차지하는 비율(%)을 구해 막대의 너비로 사용
+
   const usedPercent = (budget.usedAmount / budget.allocatedAmount) * 100;
   const reservedPercent = (budget.reservedAmount / budget.allocatedAmount) * 100;
 

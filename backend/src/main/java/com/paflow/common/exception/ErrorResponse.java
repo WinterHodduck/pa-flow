@@ -1,7 +1,9 @@
 package com.paflow.common.exception;
 
-// 오류 응답의 모양을 하나로 정해 두면, 프론트는 어떤 오류든 message를 꺼내 화면에 띄우기만 하면 됩니다. API 전체에서 오류 형식을 통일하는 것이 이 클래스의 목적이에요.
+/*
+ * [폴더] common/exception : 오류의 종류와, 오류를 응답으로 바꾸는 곳
+ * [역할] 오류가 났을 때 화면에 보내는 공통 모양: 상태 번호, 오류 코드, 메시지
+ */
 public record ErrorResponse(int status, String code, String message) {
 
 }
-
