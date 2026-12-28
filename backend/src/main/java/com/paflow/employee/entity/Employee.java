@@ -19,11 +19,12 @@ import jakarta.persistence.Table;
  * [폴더] employee/entity : 직원과 부서 - DB 테이블의 한 줄을 자바 객체로 표현한 것
  * [역할] 직원. 로그인 정보와 소속 부서, 역할을 갖고 있음
  */
-@Entity
-@Table(name = "employee")
+@Entity // 이 클래스는 DB 테이블을 객체로 만든거
+@Table(name = "employee") // 테이블 이름 명시
 public class Employee {
 
     private static final int MAX_FAILED_LOGIN = 5;
+    // 이 클래스 전역에 영향을 끼치는 변수, fianl이라 변경 불가능한 상수는 보통 대문자로 표기
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
